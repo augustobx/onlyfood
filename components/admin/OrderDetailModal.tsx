@@ -576,7 +576,7 @@ export function OrderDetailModal({
 
                   {order.quantityDiscountAmount > 0 && (
                     <div className="flex justify-between rounded-xl border border-emerald-200 bg-emerald-50 p-2 font-bold text-emerald-700">
-                      <span>Promoción por cantidad:</span>
+                      <span>Promos y ofertas:</span>
                       <span>-${order.quantityDiscountAmount.toLocaleString("es-AR")}</span>
                     </div>
                   )}

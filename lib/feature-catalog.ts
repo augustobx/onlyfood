@@ -23,5 +23,5 @@ export const FEATURE_LABELS: Record<FeatureKey, string> = {
   printNode: "Impresión automática",
   advancedReports: "Reportes avanzados",
   cashRegister: "Caja diaria",
-  quantityDiscounts: "Descuentos por cantidad",
+  quantityDiscounts: "Promos y ofertas",
 };

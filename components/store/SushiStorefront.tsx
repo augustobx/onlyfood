@@ -18,6 +18,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { useCartStore } from "@/lib/store";
 import { ProductCustomizerModal } from "./ProductCustomizerModal";
+import { PromoShowcase } from "./PromoShowcase";
+import { getProductOfferSummary, type StoreOffer } from "@/lib/offer-presentation";
+import { useQuantityDiscountPreview } from "@/lib/use-quantity-discount";
 import { isDailyProduct, getProductBadgeLabel } from "@/lib/weekly-menu";
 
 interface SushiStorefrontProps {
@@ -29,6 +32,7 @@ interface SushiStorefrontProps {
   onOpenAuth: () => void;
   onOpenPointsModal: () => void;
   loyaltyEnabled: boolean;
+  offers?: StoreOffer[];
 }
 
 // Extrae el conteo de piezas si está especificado en el nombre o descripción (ej: "15 piezas", "30 pcs", "12u")
@@ -50,14 +54,16 @@ export function SushiStorefront({
   onOpenAuth,
   onOpenPointsModal,
   loyaltyEnabled,
+  offers = [],
 }: SushiStorefrontProps) {
   const { items, getTotal } = useCartStore();
+  const quantityDiscount = useQuantityDiscountPreview(items);
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<any | null>(null);
 
   const totalItemsCount = items.reduce((acc, i) => acc + i.quantity, 0);
-  const cartTotal = getTotal();
+  const cartTotal = Math.max(0, getTotal() - (quantityDiscount?.amount || 0));
 
   const allProducts = useMemo(() => {
     return [
@@ -271,6 +277,16 @@ export function SushiStorefront({
 
       {/* ═══ CONTENIDO DEL MENÚ ═══ */}
       <main className="mx-auto max-w-6xl px-4 sm:px-6 mt-6">
+        {filteredProducts === null && offers.length > 0 && (
+          <div className="mb-8">
+            <PromoShowcase
+              offers={offers}
+              allProducts={allProducts}
+              theme="SUSHI_ZEN"
+              onSelectProduct={(prod) => setSelectedProduct(prod)}
+            />
+          </div>
+        )}
         {/* Si hay búsqueda activa */}
         {filteredProducts !== null ? (
           <div>
@@ -297,6 +313,7 @@ export function SushiStorefront({
                     onSelect={() => setSelectedProduct(p)}
                     isCombo={Boolean(p.isCombo)}
                     loyaltyEnabled={loyaltyEnabled}
+                    offers={offers}
                   />
                 ))}
               </div>
@@ -331,6 +348,7 @@ export function SushiStorefront({
                       combo={combo}
                       onSelect={() => setSelectedProduct({ ...combo, isCombo: true })}
                       loyaltyEnabled={loyaltyEnabled}
+                      offers={offers}
                     />
                   ))}
                 </div>
@@ -367,6 +385,7 @@ export function SushiStorefront({
                           product={product}
                           onSelect={() => setSelectedProduct(product)}
                           loyaltyEnabled={loyaltyEnabled}
+                          offers={offers}
                         />
                       ))}
                     </div>
@@ -412,6 +431,7 @@ export function SushiStorefront({
         onClose={() => setSelectedProduct(null)}
         theme="SUSHI_ZEN"
         loyaltyEnabled={loyaltyEnabled}
+        offers={offers}
       />
     </div>
   );
@@ -423,18 +443,25 @@ function SushiProductCard({
   onSelect,
   isCombo = false,
   loyaltyEnabled,
+  offers = [],
 }: {
   product: any;
   onSelect: () => void;
   isCombo?: boolean;
   loyaltyEnabled: boolean;
+  offers?: StoreOffer[];
 }) {
   const pieceBadge = extractPieceCount(product.name) || extractPieceCount(product.description);
+  const offerSummary = getProductOfferSummary(product.id, Number(product.basePrice || 0), offers);
 
   return (
     <div
       onClick={onSelect}
-      className="group cursor-pointer rounded-2xl border border-white/[0.08] bg-[#121722] hover:border-amber-500/40 hover:bg-[#151b28] transition-all duration-200 flex flex-col justify-between overflow-hidden shadow-lg shadow-black/40 active:scale-[0.98]"
+      className={`group cursor-pointer rounded-2xl border transition-all duration-200 flex flex-col justify-between overflow-hidden shadow-lg shadow-black/40 active:scale-[0.98] ${
+        offerSummary
+          ? "promo-card-glow border-amber-400/50 bg-[#171d2c]"
+          : "border-white/[0.08] bg-[#121722] hover:border-amber-500/40 hover:bg-[#151b28]"
+      }`}
     >
       {/* Imagen & Badges */}
       <div className="relative w-full aspect-square bg-[#0c1017] overflow-hidden">
@@ -456,7 +483,11 @@ function SushiProductCard({
 
         {/* Badges superiores */}
         <div className="absolute top-2 left-2 right-2 flex flex-wrap items-center justify-between gap-1 pointer-events-none">
-          {pieceBadge ? (
+          {offerSummary ? (
+            <span className="promo-badge-flash rounded-md bg-gradient-to-r from-rose-600 to-amber-500 px-1.5 py-0.5 text-[9px] font-black uppercase text-white shadow-md">
+              🔥 {offerSummary.badgeLabel}
+            </span>
+          ) : pieceBadge ? (
             <span className="rounded-md border border-amber-400/40 bg-black/75 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-amber-300 backdrop-blur-sm shadow-md">
               🥢 {pieceBadge}
             </span>
@@ -497,9 +528,16 @@ function SushiProductCard({
         </div>
 
         <div className="pt-2 flex items-center justify-between border-t border-white/[0.06]">
-          <span className="font-black text-sm sm:text-base text-amber-300 tracking-tight">
-            ${Number(product.basePrice).toLocaleString("es-AR")}
-          </span>
+          <div className="flex items-baseline gap-1.5">
+            {offerSummary?.isIndividual && (
+              <span className="text-[11px] font-bold text-slate-500 line-through">
+                ${Number(product.basePrice).toLocaleString("es-AR")}
+              </span>
+            )}
+            <span className="font-black text-sm sm:text-base text-amber-300 tracking-tight">
+              ${(offerSummary?.isIndividual ? offerSummary.discountedUnitPrice : Number(product.basePrice)).toLocaleString("es-AR")}
+            </span>
+          </div>
           <div className="h-7 w-7 rounded-lg bg-gradient-to-r from-rose-600 to-amber-600 text-white flex items-center justify-center shrink-0 shadow-md group-hover:scale-105 transition-transform">
             <Plus className="w-4 h-4" />
           </div>
@@ -514,17 +552,22 @@ function SushiComboCard({
   combo,
   onSelect,
   loyaltyEnabled,
+  offers = [],
 }: {
   combo: any;
   onSelect: () => void;
   loyaltyEnabled: boolean;
+  offers?: StoreOffer[];
 }) {
   const pieceBadge = extractPieceCount(combo.name) || extractPieceCount(combo.description);
+  const offerSummary = getProductOfferSummary(combo.id, Number(combo.basePrice || 0), offers);
 
   return (
     <div
       onClick={onSelect}
-      className="group cursor-pointer rounded-2xl border border-amber-500/30 bg-gradient-to-br from-[#161c28] to-[#10141d] p-3.5 hover:border-amber-400/60 hover:shadow-xl hover:shadow-rose-950/20 transition-all duration-200 flex flex-col justify-between relative overflow-hidden"
+      className={`group cursor-pointer rounded-2xl border bg-gradient-to-br from-[#161c28] to-[#10141d] p-3.5 hover:border-amber-400/60 hover:shadow-xl hover:shadow-rose-950/20 transition-all duration-200 flex flex-col justify-between relative overflow-hidden ${
+        offerSummary ? "promo-card-glow border-amber-400/60" : "border-amber-500/30"
+      }`}
     >
       <div className="flex gap-3">
         {/* Imagen del barco/tabla */}
@@ -550,6 +593,11 @@ function SushiComboCard({
             <span className="rounded bg-rose-600/90 text-white font-black text-[9px] px-1.5 py-0.5 tracking-wider uppercase">
               TABLA VIP
             </span>
+            {offerSummary && (
+              <span className="promo-badge-flash rounded bg-gradient-to-r from-orange-500 to-amber-500 text-white font-black text-[9px] px-1.5 py-0.5 uppercase">
+                🔥 {offerSummary.badgeLabel}
+              </span>
+            )}
             {pieceBadge && (
               <span className="rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold text-[9px] px-1.5 py-0.5">
                 {pieceBadge}
@@ -571,9 +619,16 @@ function SushiComboCard({
       <div className="mt-3 pt-2.5 flex items-center justify-between border-t border-amber-500/15">
         <div>
           <span className="text-[10px] uppercase tracking-wider text-slate-500 block">Total combo</span>
-          <span className="font-black text-base text-amber-300">
-            ${Number(combo.basePrice).toLocaleString("es-AR")}
-          </span>
+          <div className="flex items-baseline gap-1.5">
+            {offerSummary?.isIndividual && (
+              <span className="text-xs font-bold text-slate-500 line-through">
+                ${Number(combo.basePrice).toLocaleString("es-AR")}
+              </span>
+            )}
+            <span className="font-black text-base text-amber-300">
+              ${(offerSummary?.isIndividual ? offerSummary.discountedUnitPrice : Number(combo.basePrice)).toLocaleString("es-AR")}
+            </span>
+          </div>
         </div>
         <button
           type="button"

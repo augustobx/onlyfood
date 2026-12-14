@@ -15,7 +15,7 @@ export default async function SettingsPage() {
   const tenant = await getTenantContext();
   const db = await getTenantDb();
   const emailSettings = await getTenantEmailPublicSettings(tenant.id);
-  const [config, mpCredentials, whatsappCredentials, whatsappNotifications] = await Promise.all([
+  const [config, mpCredentials, whatsappCredentials, whatsappNotifications, mainLocation] = await Promise.all([
     db.systemConfig.findFirst(),
     getTenantIntegration<MercadoPagoCredentials>(tenant.id, "MERCADO_PAGO"),
     getTenantIntegration<WhatsAppCredentials>(tenant.id, "WHATSAPP"),
@@ -35,6 +35,7 @@ export default async function SettingsPage() {
         order: { select: { id: true, clientName: true } },
       },
     }),
+    db.location.findFirst({ where: { isMain: true }, select: { address: true } }),
   ]);
   const domains = await db.tenantDomain.findMany({ where: { verifiedAt: { not: null } }, select: { hostname: true } });
   const messengers = await db.messenger.findMany({
@@ -63,6 +64,7 @@ export default async function SettingsPage() {
             domains={domains.map(item => item.hostname)}
             initialConfig={{
               ...safeConfig,
+              pickupAddress: safeConfig.pickupAddress || mainLocation?.address || "",
               mpAccessToken: null,
               mpPublicKey: mpCredentials?.publicKey || safeConfig.mpPublicKey || null,
               metaApiToken: null,

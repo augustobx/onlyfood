@@ -87,7 +87,7 @@ export const ADMIN_CATEGORIES: AdminCategoryGroup[] = [
  {title:'Negocio',items:[
   {name:'Caja diaria',href:'/admin/cash',icon:WalletCards,feature:'cashRegister'},
   {name:'Resultados',href:'/admin/metricas',icon:TrendingUp,feature:'advancedReports'},
-  {name:'Descuentos por cantidad',href:'/admin/promotions',icon:BadgePercent,feature:'quantityDiscounts'}]},
+  {name:'Promos y ofertas',href:'/admin/promotions',icon:BadgePercent,feature:'quantityDiscounts'}]},
  {title:'Ayuda',items:[
   {name:'Preparar mi tienda',href:'/admin/wizard',icon:Sparkles},
   {name:'Guías',href:'/admin/guides',icon:BookOpenCheck}]},

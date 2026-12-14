@@ -3,7 +3,11 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ShoppingBag, ChevronDown, Search, Layers, Star, User, ReceiptText, Gift, Calendar, Dices } from "lucide-react";
+import { ShoppingBag, ChevronDown, Search, Layers, Star, User, ReceiptText, Gift, Calendar, Dices, Flame } from "lucide-react";
+import { getProductOfferSummary, toQuantityDiscountRules, type StoreOffer } from "@/lib/offer-presentation";
+import { PromoShowcase } from "@/components/store/PromoShowcase";
+import { useQuantityDiscountPreview } from "@/lib/use-quantity-discount";
+import { calculateBestQuantityDiscount } from "@/lib/quantity-discounts";
 import { AuthModal } from "@/components/AuthModal";
 import { PointsCatalogModal } from "@/components/PointsCatalogModal";
 import { RouletteModal } from "@/components/RouletteModal";
@@ -55,20 +59,13 @@ function getAvailableQuantity(product: any, secondHalf: any, removedIngredients:
   return Math.max(0, Math.min(50, ...[...required.values()].map((entry) => Math.floor((entry.stock + 0.0001) / entry.amount))));
 }
 
-// Componente ExpandableProductCard (sin cambios)
-type StoreOffer = {
-  id: string;
-  name: string;
-  minQuantity: number;
-  type: string;
-  value: number;
-  priority: number;
-  products: { productId: string }[];
-};
-
-function ExpandableProductCard({ product, categoryProducts = [], loyaltyEnabled = false, offer }: { product: any, categoryProducts?: any[], loyaltyEnabled?: boolean, offer?: StoreOffer }) {
+function ExpandableProductCard({ product, categoryProducts = [], loyaltyEnabled = false, offers = [], forceOpenToken = 0 }: { product: any, categoryProducts?: any[], loyaltyEnabled?: boolean, offers?: StoreOffer[], forceOpenToken?: number }) {
   const [isExpanded, setIsExpanded] = useState(false);
   const addItem = useCartStore((state) => state.addItem);
+
+  useEffect(() => {
+    if (forceOpenToken > 0) setIsExpanded(true);
+  }, [forceOpenToken]);
 
   const [quantity, setQuantity] = useState(1);
   const [removedIngredients, setRemovedIngredients] = useState<string[]>([]);
@@ -88,12 +85,16 @@ function ExpandableProductCard({ product, categoryProducts = [], loyaltyEnabled 
   const totalPrice = unitPrice * quantity;
   const availableQuantity = getAvailableQuantity(product, secondHalf, removedIngredients, comboRemovedIngredients);
   const isUnavailable = availableQuantity < 1;
-  const isFeatured = product.isCombo || Boolean(offer);
-  const offerLabel = offer
-    ? offer.type === "PERCENT"
-      ? `Llevá ${offer.minQuantity} · ${offer.value}% OFF`
-      : `Llevá ${offer.minQuantity} · $${offer.value.toLocaleString("es-AR")} final`
-    : "Combo destacado";
+  const offerSummary = getProductOfferSummary(product.id, Number(basePrice || 0), offers);
+  const livePromo = offers.length
+    ? calculateBestQuantityDiscount(
+        [{ productId: product.id, quantity, unitPrice, basePrice }],
+        toQuantityDiscountRules(offers),
+      )
+    : null;
+  const finalPreviewTotal = Math.max(0, totalPrice - (livePromo?.amount || 0));
+  const isFeatured = product.isCombo || Boolean(offerSummary);
+  const offerLabel = offerSummary ? offerSummary.badgeLabel : "Combo destacado";
 
   const resetForm = () => {
     setQuantity(1);
@@ -152,7 +153,7 @@ function ExpandableProductCard({ product, categoryProducts = [], loyaltyEnabled 
   };
 
   return (
-    <div className={`product-card overflow-hidden transition-colors duration-300 border-b last:border-0 ${isFeatured ? 'nexo-featured-product' : ''} ${offer ? 'nexo-product-offer' : ''} ${isExpanded ? 'product-card-expanded bg-slate-50 border-orange-200' : 'bg-white hover:bg-slate-50'}`}>
+    <div id={`product-card-${product.id}`} className={`product-card overflow-hidden transition-colors duration-300 border-b last:border-0 ${isFeatured ? 'nexo-featured-product' : ''} ${offerSummary ? 'nexo-product-offer promo-card-glow' : ''} ${isExpanded ? 'product-card-expanded bg-slate-50 border-orange-200' : 'bg-white hover:bg-slate-50'}`}>
       {/* Closed Header (Preview) */}
       <div
         className="p-4 flex gap-4 cursor-pointer relative items-center"
@@ -168,7 +169,11 @@ function ExpandableProductCard({ product, categoryProducts = [], loyaltyEnabled 
         </div>
         <div className="flex-1 flex flex-col justify-center">
           <div className="mb-1 flex flex-wrap items-center gap-1.5">
-            {isFeatured && <span className="nexo-offer-callout"><Star className="h-3 w-3 fill-current" /> {offerLabel}</span>}
+            {isFeatured && (
+              <span className={`${offerSummary ? "promo-badge-flash inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-orange-600 to-rose-600 px-2.5 py-0.5 text-[10px] font-black uppercase text-white shadow-sm" : "nexo-offer-callout"}`}>
+                {offerSummary ? <Flame className="h-3 w-3 fill-current" /> : <Star className="h-3 w-3 fill-current" />} {offerLabel}
+              </span>
+            )}
             {product.availableDays && !isDailyProduct(product.availableDays) && (
               <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 px-2 py-0.5 text-[10px] font-black uppercase text-purple-700 border border-purple-200">
                 <Calendar className="w-3 h-3" /> {getProductBadgeLabel(product.availableDays)}
@@ -181,7 +186,14 @@ function ExpandableProductCard({ product, categoryProducts = [], loyaltyEnabled 
           <h3 className="product-title font-bold text-lg leading-tight text-slate-800">{product.name}</h3>
           {!isExpanded && <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">{product.description || "Toca para personalizar."}</p>}
           <span className={`font-bold mt-1.5 inline-flex items-center gap-2 ${product.isCombo ? 'text-purple-700' : 'text-orange-600'}`}>
-            ${product.basePrice.toLocaleString('es-AR')}
+            {offerSummary?.isIndividual && (
+              <span className="text-xs font-semibold text-slate-400 line-through">
+                ${Number(product.basePrice).toLocaleString('es-AR')}
+              </span>
+            )}
+            <span>
+              ${(offerSummary?.isIndividual ? offerSummary.discountedUnitPrice : product.basePrice).toLocaleString('es-AR')}
+            </span>
             {product.allowHalf && <span className="text-[10px] uppercase bg-slate-100 text-slate-500 px-1 rounded">Mitades disp.</span>}
             {loyaltyEnabled && product.points > 0 && <span className="original-product-points text-[10px] font-black bg-yellow-100 text-yellow-700 px-1 py-0.5 rounded flex items-center gap-1"><Star className="w-3 h-3 fill-current" /> +{product.points} Pts</span>}
           </span>
@@ -387,7 +399,13 @@ function ExpandableProductCard({ product, categoryProducts = [], loyaltyEnabled 
                   onClick={handleAddToCart}
                   className={`flex-1 h-14 rounded-full shadow-lg text-lg font-bold ${product.isCombo ? 'bg-purple-600 hover:bg-purple-700 shadow-purple-600/30' : 'bg-orange-500 hover:bg-orange-600 shadow-orange-500/30'}`}
                 >
-                  {isUnavailable ? "Sin stock" : `Agregar • $${totalPrice.toLocaleString('es-AR')}`}
+                  {isUnavailable ? "Sin stock" : livePromo && livePromo.amount > 0 ? (
+                    <span className="flex items-center gap-2">
+                      <span>Agregar</span>
+                      <span className="text-sm line-through opacity-70">${totalPrice.toLocaleString('es-AR')}</span>
+                      <span>${finalPreviewTotal.toLocaleString('es-AR')}</span>
+                    </span>
+                  ) : `Agregar • $${totalPrice.toLocaleString('es-AR')}`}
                 </Button>
               </div>
 
@@ -402,19 +420,20 @@ function ExpandableProductCard({ product, categoryProducts = [], loyaltyEnabled 
 export function StorefrontClient({ categories, combos, loggedClient, config, prizes = [], offers = [], loyaltyEnabled = false, rouletteEnabled = false }: { categories: any[], combos: any[], loggedClient?: any, config?: any, prizes?: any[], offers?: StoreOffer[], loyaltyEnabled?: boolean, rouletteEnabled?: boolean }) {
   const isNexo = config?.storeTheme === "NEXO";
   const [openCategoryId, setOpenCategoryId] = useState<string | null>(null);
+  const [highlightedProduct, setHighlightedProduct] = useState<{ id: string; token: number }>({ id: "", token: 0 });
   const [searchTerm, setSearchTerm] = useState("");
   const { items, getTotal, dailyPrize, setDailyPrize } = useCartStore();
+  const quantityDiscount = useQuantityDiscountPreview(items);
   const [isRouletteOpen, setIsRouletteOpen] = useState(false);
 
-  const offerByProductId = useMemo(() => {
-    const result = new Map<string, StoreOffer>();
-    for (const offer of offers) {
-      for (const product of offer.products) {
-        if (!result.has(product.productId)) result.set(product.productId, offer);
-      }
-    }
-    return result;
-  }, [offers]);
+  const openPromoProduct = useCallback((product: any) => {
+    const targetCategory = product.isCombo ? "combos" : product.categoryId || null;
+    if (targetCategory) setOpenCategoryId(targetCategory);
+    setHighlightedProduct({ id: product.id, token: Date.now() });
+    window.setTimeout(() => {
+      document.getElementById(`product-card-${product.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 120);
+  }, []);
   const [currentPoints, setCurrentPoints] = useState(loggedClient?.points || 0);
 
   useEffect(() => {
@@ -689,6 +708,7 @@ export function StorefrontClient({ categories, combos, loggedClient, config, pri
           onOpenAuth={() => setIsAuthModalOpen(true)}
           onOpenPointsModal={() => setIsPointsModalOpen(true)}
           loyaltyEnabled={loyaltyEnabled}
+          offers={offers}
         />
         {renderSharedModals()}
       </>
@@ -708,6 +728,7 @@ export function StorefrontClient({ categories, combos, loggedClient, config, pri
           onOpenAuth={() => setIsAuthModalOpen(true)}
           onOpenPointsModal={() => setIsPointsModalOpen(true)}
           loyaltyEnabled={loyaltyEnabled}
+          offers={offers}
         />
         {renderSharedModals()}
       </>
@@ -727,6 +748,7 @@ export function StorefrontClient({ categories, combos, loggedClient, config, pri
           onOpenAuth={() => setIsAuthModalOpen(true)}
           onOpenPointsModal={() => setIsPointsModalOpen(true)}
           loyaltyEnabled={loyaltyEnabled}
+          offers={offers}
         />
         {renderSharedModals()}
       </>
@@ -736,7 +758,7 @@ export function StorefrontClient({ categories, combos, loggedClient, config, pri
   if (config?.storeTheme === "FRESH_MARKET" || config?.storeTheme === "RETRO_DINER") {
     return (
       <>
-        <SignatureStorefront categories={categories} combos={combos} config={config} theme={config.storeTheme} loyaltyEnabled={loyaltyEnabled} />
+        <SignatureStorefront categories={categories} combos={combos} config={config} theme={config.storeTheme} loyaltyEnabled={loyaltyEnabled} offers={offers} />
         {renderSharedModals()}
       </>
     );
@@ -754,6 +776,7 @@ export function StorefrontClient({ categories, combos, loggedClient, config, pri
           onOpenAuth={() => setIsAuthModalOpen(true)}
           onOpenPointsModal={() => setIsPointsModalOpen(true)}
           loyaltyEnabled={loyaltyEnabled}
+          offers={offers}
         />
         {renderSharedModals()}
       </>
@@ -772,6 +795,7 @@ export function StorefrontClient({ categories, combos, loggedClient, config, pri
           onOpenAuth={() => setIsAuthModalOpen(true)}
           onOpenPointsModal={() => setIsPointsModalOpen(true)}
           loyaltyEnabled={loyaltyEnabled}
+          offers={offers}
         />
         {renderSharedModals()}
       </>
@@ -790,6 +814,7 @@ export function StorefrontClient({ categories, combos, loggedClient, config, pri
           onOpenAuth={() => setIsAuthModalOpen(true)}
           onOpenPointsModal={() => setIsPointsModalOpen(true)}
           loyaltyEnabled={loyaltyEnabled}
+          offers={offers}
         />
         {renderSharedModals()}
       </>
@@ -858,6 +883,15 @@ export function StorefrontClient({ categories, combos, loggedClient, config, pri
           {searchTerm && <Button variant="ghost" size="sm" onClick={() => setSearchTerm("")}>x</Button>}
         </div>
 
+        {searchTerm.length <= 2 && offers.length > 0 && (
+          <PromoShowcase
+            offers={offers}
+            allProducts={allProds}
+            theme={config?.storeTheme || "ORIGINAL"}
+            onSelectProduct={openPromoProduct}
+          />
+        )}
+
         {isNexo && searchTerm.length <= 2 && (
           <div className="nexo-category-rail -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
             {combos.length > 0 && <button onClick={() => { setOpenCategoryId('combos'); document.getElementById('category-combos')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} className="shrink-0 rounded-full bg-slate-950 px-4 py-2 text-xs font-extrabold text-white">Promos</button>}
@@ -872,7 +906,7 @@ export function StorefrontClient({ categories, combos, loggedClient, config, pri
               <h3 className="font-black text-lg text-slate-800">Resultados para "{searchTerm}"</h3>
             </div>
             {searchResults.length > 0 ? (
-              searchResults.map(p => <ExpandableProductCard key={p.id} product={p} categoryProducts={categories.find(c => c.id === p.categoryId)?.products || []} loyaltyEnabled={loyaltyEnabled} offer={offerByProductId.get(p.id)} />)
+              searchResults.map(p => <ExpandableProductCard key={p.id} product={p} categoryProducts={categories.find(c => c.id === p.categoryId)?.products || []} loyaltyEnabled={loyaltyEnabled} offers={offers} forceOpenToken={highlightedProduct.id === p.id ? highlightedProduct.token : 0} />)
             ) : (
               <div className="p-8 text-center text-muted-foreground">No encontramos nada con ese nombre.</div>
             )}
@@ -913,7 +947,7 @@ export function StorefrontClient({ categories, combos, loggedClient, config, pri
                       style={{ willChange: "height, opacity" }}
                     >
                       {combos.map(product => (
-                        <ExpandableProductCard key={product.id} product={product} loyaltyEnabled={loyaltyEnabled} offer={offerByProductId.get(product.id)} />
+                        <ExpandableProductCard key={product.id} product={product} loyaltyEnabled={loyaltyEnabled} offers={offers} forceOpenToken={highlightedProduct.id === product.id ? highlightedProduct.token : 0} />
                       ))}
                     </motion.div>
                   )}
@@ -953,7 +987,7 @@ export function StorefrontClient({ categories, combos, loggedClient, config, pri
                       style={{ willChange: "height, opacity" }}
                     >
                       {category.products.map((product: any) => (
-                        <ExpandableProductCard key={product.id} product={product} categoryProducts={category.products} loyaltyEnabled={loyaltyEnabled} offer={offerByProductId.get(product.id)} />
+                        <ExpandableProductCard key={product.id} product={product} categoryProducts={category.products} loyaltyEnabled={loyaltyEnabled} offers={offers} forceOpenToken={highlightedProduct.id === product.id ? highlightedProduct.token : 0} />
                       ))}
                     </motion.div>
                   )}
@@ -986,11 +1020,11 @@ export function StorefrontClient({ categories, combos, loggedClient, config, pri
                   </div>
                   <span className="font-black text-white">
                     ${(() => {
-                      const base = getTotal();
+                      const base = Math.max(0, getTotal() - (quantityDiscount?.amount || 0));
                       let disc = base * (1 - (config?.globalDiscount || 0) / 100);
                       if (dailyPrize?.type === "PERCENT") disc -= disc * (dailyPrize.value / 100);
                       if (dailyPrize?.type === "AMOUNT") disc = Math.max(0, disc - dailyPrize.value);
-                      return disc;
+                      return Math.round(disc);
                     })().toLocaleString('es-AR')}
                   </span>
                 </Button>

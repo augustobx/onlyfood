@@ -1,0 +1,81 @@
+/* GPU-only promo and offer effects (transform + opacity only, no animated blur) */
+.promo-card-glow {
+  position: relative;
+  overflow: hidden;
+  contain: layout paint style;
+}
+
+.promo-card-glow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 25%,
+    rgba(255, 255, 255, 0.28) 46%,
+    rgba(255, 255, 255, 0.45) 50%,
+    rgba(255, 255, 255, 0.28) 54%,
+    transparent 75%
+  );
+  transform: translateX(-130%);
+  animation: promo-shine-sweep 4.2s ease-in-out infinite;
+}
+
+.promo-badge-flash {
+  position: relative;
+  overflow: hidden;
+  animation: promo-badge-pulse 2.4s ease-in-out infinite;
+}
+
+.promo-badge-flash::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: translateX(-150%) skewX(-20deg);
+  animation: promo-badge-glint 3s ease-in-out infinite;
+}
+
+@keyframes promo-shine-sweep {
+  0%, 52% {
+    transform: translateX(-130%);
+    opacity: 0;
+  }
+  62% {
+    opacity: 0.9;
+  }
+  84%, 100% {
+    transform: translateX(130%);
+    opacity: 0;
+  }
+}
+
+@keyframes promo-badge-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 0.94;
+  }
+}
+
+@keyframes promo-badge-glint {
+  0%, 55% {
+    transform: translateX(-150%) skewX(-20deg);
+  }
+  85%, 100% {
+    transform: translateX(220%) skewX(-20deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .promo-card-glow::after,
+  .promo-badge-flash,
+  .promo-badge-flash::after {
+    animation: none !important;
+  }
+}

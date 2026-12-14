@@ -384,6 +384,7 @@ export async function provisionNewTenant(input: ProvisionTenantInput, transactio
       data: {
         tenantId: tenant.id,
         appName: input.name.trim(),
+        pickupAddress: (input.locationAddress || "").trim().slice(0, 250),
         isStoreOpen: true,
         allowImmediateOrders: true,
         allowScheduledTomorrow: true,

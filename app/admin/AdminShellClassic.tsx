@@ -42,7 +42,7 @@ const routes = [
   { name: "Caja diaria", href: "/admin/cash", icon: WalletCards, feature: "cashRegister" },
   { name: "Productos y combos", href: "/admin/catalog", icon: ShoppingBag, feature: "orders" },
   { name: "Ingredientes y stock", href: "/admin/stock", icon: ShoppingBag, feature: "orders" },
-  { name: "Descuentos por cantidad", href: "/admin/promotions", icon: BadgePercent, feature: "quantityDiscounts" },
+  { name: "Promos y ofertas", href: "/admin/promotions", icon: BadgePercent, feature: "quantityDiscounts" },
   { name: "Galería de Medios", href: "/admin/media", icon: ImageIcon, feature: "orders" },
   { name: "Resultados", href: "/admin/metricas", icon: TrendingUp, feature: "advancedReports" },
   { name: "Beneficios y puntos", href: "/admin/rewards", icon: Gift, feature: "loyalty" },

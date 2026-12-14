@@ -16,6 +16,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { useCartStore } from "@/lib/store";
 import { ProductCustomizerModal } from "./ProductCustomizerModal";
+import { PromoShowcase } from "./PromoShowcase";
+import { getProductOfferSummary, type StoreOffer } from "@/lib/offer-presentation";
+import { useQuantityDiscountPreview } from "@/lib/use-quantity-discount";
 
 interface FastNeoStorefrontProps {
   categories: any[];
@@ -26,6 +29,7 @@ interface FastNeoStorefrontProps {
   onOpenAuth: () => void;
   onOpenPointsModal: () => void;
   loyaltyEnabled: boolean;
+  offers?: StoreOffer[];
 }
 
 export function FastNeoStorefront({
@@ -37,14 +41,16 @@ export function FastNeoStorefront({
   onOpenAuth,
   onOpenPointsModal,
   loyaltyEnabled,
+  offers = [],
 }: FastNeoStorefrontProps) {
   const { items, getTotal } = useCartStore();
+  const quantityDiscount = useQuantityDiscountPreview(items);
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<any | null>(null);
 
   const totalItemsCount = items.reduce((acc, i) => acc + i.quantity, 0);
-  const cartTotal = getTotal();
+  const cartTotal = Math.max(0, getTotal() - (quantityDiscount?.amount || 0));
 
   const allProducts = [
     ...combos,
@@ -266,6 +272,14 @@ export function FastNeoStorefront({
 
       {/* ═══ GRILLA ═══ */}
       <main className="max-w-6xl mx-auto px-3.5 pt-4 space-y-6">
+        {!filteredProducts && offers.length > 0 && (
+          <PromoShowcase
+            offers={offers}
+            allProducts={allProducts}
+            theme="FAST_NEO"
+            onSelectProduct={(prod) => setSelectedProduct(prod)}
+          />
+        )}
         {filteredProducts ? (
           <div className="space-y-2.5">
             <h3 className="text-xs font-bold uppercase text-slate-400">
@@ -273,7 +287,7 @@ export function FastNeoStorefront({
             </h3>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5">
               {filteredProducts.map((p) => (
-                <FastNeoCard key={p.id} product={p} onSelect={() => setSelectedProduct(p)} loyaltyEnabled={loyaltyEnabled} />
+                <FastNeoCard key={p.id} product={p} onSelect={() => setSelectedProduct(p)} loyaltyEnabled={loyaltyEnabled} offers={offers} />
               ))}
             </div>
           </div>
@@ -284,7 +298,7 @@ export function FastNeoStorefront({
                 <h3 className="font-black text-base text-slate-900">⚡ Combos Especiales</h3>
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5">
                   {combos.map((combo) => (
-                    <FastNeoCard key={combo.id} product={combo} onSelect={() => setSelectedProduct(combo)} isCombo loyaltyEnabled={loyaltyEnabled} />
+                    <FastNeoCard key={combo.id} product={combo} onSelect={() => setSelectedProduct(combo)} isCombo loyaltyEnabled={loyaltyEnabled} offers={offers} />
                   ))}
                 </div>
               </div>
@@ -300,7 +314,7 @@ export function FastNeoStorefront({
                   </div>
                   <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5">
                     {cat.products.map((prod: any) => (
-                      <FastNeoCard key={prod.id} product={prod} onSelect={() => setSelectedProduct(prod)} loyaltyEnabled={loyaltyEnabled} />
+                      <FastNeoCard key={prod.id} product={prod} onSelect={() => setSelectedProduct(prod)} loyaltyEnabled={loyaltyEnabled} offers={offers} />
                     ))}
                   </div>
                 </div>
@@ -321,6 +335,7 @@ export function FastNeoStorefront({
         }
         theme="FAST_NEO"
         loyaltyEnabled={loyaltyEnabled}
+        offers={offers}
       />
 
       {/* ═══ BOTTOM DOCK FLOTANTE ═══ */}
@@ -368,16 +383,21 @@ function FastNeoCard({
   onSelect,
   isCombo = false,
   loyaltyEnabled,
+  offers = [],
 }: {
   product: any;
   onSelect: () => void;
   isCombo?: boolean;
   loyaltyEnabled: boolean;
+  offers?: StoreOffer[];
 }) {
+  const offerSummary = getProductOfferSummary(product.id, Number(product.basePrice || 0), offers);
   return (
     <div
       onClick={onSelect}
-      className="bg-white rounded-2xl border border-slate-200/80 p-2.5 shadow-xs active:scale-[0.97] transition-all cursor-pointer flex flex-col justify-between group"
+      className={`rounded-2xl border p-2.5 shadow-xs active:scale-[0.97] transition-all cursor-pointer flex flex-col justify-between group ${
+        offerSummary ? "promo-card-glow bg-orange-50/40 border-orange-300" : "bg-white border-slate-200/80"
+      }`}
     >
       <div className="space-y-1.5">
         <div className="relative w-full aspect-square rounded-xl bg-slate-100 overflow-hidden">
@@ -394,6 +414,11 @@ function FastNeoCard({
           )}
 
           <div className="absolute top-1.5 left-1.5 flex flex-col gap-1 items-start">
+            {offerSummary && (
+              <span className="promo-badge-flash bg-gradient-to-r from-orange-600 to-rose-600 text-white font-black text-[9px] px-1.5 py-0.5 rounded-md shadow-xs">
+                🔥 {offerSummary.badgeLabel}
+              </span>
+            )}
             {product.availableDays && !isDailyProduct(product.availableDays) && (
               <span className="bg-purple-700 text-white font-black text-[8px] px-1.5 py-0.5 rounded-md shadow-xs">
                 📅 {getProductBadgeLabel(product.availableDays)}
@@ -421,7 +446,14 @@ function FastNeoCard({
       </div>
 
       <div className="pt-1.5 flex items-center justify-between border-t border-slate-100 mt-1.5">
-        <span className="font-black text-sm text-slate-900">${product.basePrice.toLocaleString("es-AR")}</span>
+        <div className="flex items-baseline gap-1.5">
+          {offerSummary?.isIndividual && (
+            <span className="text-[11px] font-bold text-slate-400 line-through">${Number(product.basePrice).toLocaleString("es-AR")}</span>
+          )}
+          <span className="font-black text-sm text-slate-900">
+            ${(offerSummary?.isIndividual ? offerSummary.discountedUnitPrice : product.basePrice).toLocaleString("es-AR")}
+          </span>
+        </div>
         <div className="w-7 h-7 rounded-full bg-orange-500 text-white flex items-center justify-center shadow-xs shrink-0">
           <Plus className="w-3.5 h-3.5" />
         </div>

@@ -11,17 +11,17 @@ import { motion, AnimatePresence } from "framer-motion";
 import { analyzeCartSchedule, isDailyProduct, getProductBadgeLabel } from "@/lib/weekly-menu";
 import { useQuantityDiscountPreview } from "@/lib/use-quantity-discount";
 
-function useStoreTheme() {
-  const [theme, setTheme] = useState("ORIGINAL");
+function useStoreConfig() {
+  const [config, setConfig] = useState<any>(null);
   useEffect(() => {
     fetch("/api/config")
       .then((r) => r.json())
       .then((cfg) => {
-        if (cfg?.storeTheme) setTheme(cfg.storeTheme);
+        if (cfg) setConfig(cfg);
       })
       .catch(() => {});
   }, []);
-  return theme;
+  return config;
 }
 
 // Theme palettes
@@ -203,7 +203,8 @@ export default function CartPage() {
   const router = useRouter();
   const { items, removeItem, updateQuantity, getTotal, dailyPrize, appliedCoupon } = useCartStore();
   const quantityDiscount = useQuantityDiscountPreview(items);
-  const theme = useStoreTheme();
+  const storeConfig = useStoreConfig();
+  const theme = storeConfig?.storeTheme || "ORIGINAL";
   const t = getThemeClasses(theme);
 
   if (items.length === 0) {
@@ -375,8 +376,42 @@ export default function CartPage() {
               <h3 className={`text-sm font-bold ${t.subtext}`}>Subtotal</h3>
               <span className={`text-xl font-black ${t.accent}`}>${subtotal.toLocaleString('es-AR')}</span>
             </div>
-            {quantityDiscount && <div className={`flex items-center justify-between rounded-xl p-2 text-xs font-black ${t.tag.green}`}><span>📦 {quantityDiscount.name}</span><span>−${quantityDiscount.amount.toLocaleString("es-AR")}</span></div>}
-            {quantityDiscount && <div className="flex items-center justify-between border-t pt-2"><span className={`text-sm font-bold ${t.heading}`}>Total con promoción</span><span className={`text-xl font-black ${t.accent}`}>${Math.max(0, subtotal - quantityDiscount.amount).toLocaleString("es-AR")}</span></div>}
+            {quantityDiscount && (
+              <div className="space-y-1.5">
+                {(quantityDiscount.appliedRules?.length ? quantityDiscount.appliedRules : [quantityDiscount]).map((rule) => (
+                  <div key={rule.ruleId} className={`flex items-center justify-between rounded-xl p-2 text-xs font-black ${t.tag.green}`}>
+                    <span>🔥 {rule.name} ({rule.qualifyingUnits} un.)</span>
+                    <span>-${rule.amount.toLocaleString("es-AR")}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+            {storeConfig?.globalDiscount > 0 && (() => {
+              const afterPromo = Math.max(0, subtotal - (quantityDiscount?.amount || 0));
+              const globalAmt = Math.round(afterPromo * (storeConfig.globalDiscount / 100) * 100) / 100;
+              return globalAmt > 0 ? (
+                <div className={`flex items-center justify-between rounded-xl p-2 text-xs font-black ${t.tag.green}`}>
+                  <span>✨ Descuento tienda ({storeConfig.globalDiscount}%)</span>
+                  <span>-${globalAmt.toLocaleString("es-AR")}</span>
+                </div>
+              ) : null;
+            })()}
+            {(quantityDiscount || (storeConfig?.globalDiscount > 0)) && (() => {
+              const afterPromo = Math.max(0, subtotal - (quantityDiscount?.amount || 0));
+              const afterGlobal = storeConfig?.globalDiscount > 0
+                ? Math.max(0, afterPromo * (1 - storeConfig.globalDiscount / 100))
+                : afterPromo;
+              const rounded = Math.round((afterGlobal + Number.EPSILON) * 100) / 100;
+              return (
+                <div className={`flex items-center justify-between border-t pt-2 ${t.divider}`}>
+                  <span className={`text-sm font-bold ${t.heading}`}>Total con descuento</span>
+                  <div className="text-right">
+                    <span className={`block text-xs line-through opacity-60 ${t.subtext}`}>${subtotal.toLocaleString("es-AR")}</span>
+                    <span className={`text-xl font-black ${t.accent}`}>${rounded.toLocaleString("es-AR")}</span>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         );
       })()}

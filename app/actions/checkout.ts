@@ -66,11 +66,14 @@ const quantityPreviewSchema = z.array(z.object({
   productId: idField,
   quantity: z.number().int().min(1).max(50),
   unitPrice: z.number().finite().min(0).max(100_000_000),
+  basePrice: z.number().finite().min(0).max(100_000_000).optional(),
+  isReward: z.boolean().optional(),
 })).min(1).max(40);
 
 type PreparedItem = {
   productId: string;
   quantity: number;
+  basePrice: number;
   unitPrice: number;
   subtotal: number;
   notes: string | null;
@@ -127,6 +130,8 @@ export async function previewQuantityDiscountAction(input: unknown) {
   return calculateBestQuantityDiscount(parsed.data, rules.map((rule) => ({
     id: rule.id,
     name: rule.name,
+    description: rule.description,
+    badgeText: rule.badgeText,
     minQuantity: rule.minQuantity,
     type: rule.type,
     value: rule.value,
@@ -430,6 +435,7 @@ async function createOrderInternal(input: unknown, adminDirectPaid: boolean) {
         return {
           productId: product.id,
           quantity: item.quantity,
+          basePrice: roundMoney(basePrice),
           unitPrice,
           subtotal: roundMoney(unitPrice * item.quantity),
           notes: item.notes || null,
@@ -490,6 +496,7 @@ async function createOrderInternal(input: unknown, adminDirectPaid: boolean) {
         prepared.push({
           productId: product.id,
           quantity: qty,
+          basePrice: 0,
           unitPrice: 0,
           subtotal: 0,
           notes: "🎁 Beneficio aplicado",
@@ -651,10 +658,18 @@ async function createOrderInternal(input: unknown, adminDirectPaid: boolean) {
         orderBy: [{ priority: "desc" }, { createdAt: "asc" }],
       }) : [];
       const quantityDiscount = calculateBestQuantityDiscount(
-        prepared.map((item) => ({ productId: item.productId, quantity: item.quantity, unitPrice: item.unitPrice })),
+        prepared.map((item) => ({
+          productId: item.productId,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          basePrice: item.basePrice,
+          isReward: item.unitPrice === 0,
+        })),
         activeQuantityDiscounts.map((rule) => ({
           id: rule.id,
           name: rule.name,
+          description: rule.description,
+          badgeText: rule.badgeText,
           minQuantity: rule.minQuantity,
           type: rule.type,
           value: rule.value,

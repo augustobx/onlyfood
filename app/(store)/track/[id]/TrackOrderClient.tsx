@@ -26,6 +26,7 @@ import {
   Zap,
   Landmark,
   MessageCircle,
+  ExternalLink,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -638,6 +639,12 @@ export function TrackOrderClient({ order, relatedOrders = [], config, deliveryCo
               <div role="status" className={`mx-auto mt-3 max-w-lg rounded-2xl border px-4 py-3 text-left text-xs leading-relaxed ${s.subtext}`}>
                 <strong className="mb-1 block font-black">¿Qué sigue?</strong>
                 {pendingTransfer ? "Primero realizá la transferencia y enviá el comprobante. El comercio verificará el pago antes de preparar el pedido." : orderHelpText(order.status, order.needsDelivery)}
+                {!order.needsDelivery && config?.pickupAddress?.trim() && (
+                  <p className="mt-2 flex flex-wrap items-center gap-1.5 font-bold">
+                    <MapPinIcon className="h-3.5 w-3.5 shrink-0 text-orange-500" />
+                    <span>Dirección de retiro: {config.pickupAddress.trim()}</span>
+                  </p>
+                )}
                 {order.scheduledTime && (
                   <p className="mt-2 font-semibold">
                     Horario elegido: {order.scheduledTime} hs. El comercio confirmará cualquier cambio.
@@ -799,6 +806,26 @@ export function TrackOrderClient({ order, relatedOrders = [], config, deliveryCo
                 <span className={`font-bold text-right ${s.heading}`}>{order.deliveryAddress}</span>
               </div>
             )}
+            {!order.needsDelivery && (
+              <div className="flex justify-between items-start gap-2 pt-1 border-t border-dashed border-white/10 mt-1">
+                <span className={s.subtext}>Retiro en local:</span>
+                <div className="text-right space-y-1">
+                  <span className={`font-bold block ${s.heading}`}>
+                    {config?.pickupAddress?.trim() || "En el local del comercio"}
+                  </span>
+                  {config?.pickupAddress?.trim() && (
+                    <a
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(config.pickupAddress.trim())}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`inline-flex items-center gap-1 text-[11px] font-bold underline ${s.accent}`}
+                    >
+                      <ExternalLink className="h-3 w-3" /> Ver en mapa
+                    </a>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Items list */}
@@ -842,10 +869,41 @@ export function TrackOrderClient({ order, relatedOrders = [], config, deliveryCo
 
           {/* Totals breakdown */}
           <div className="space-y-1.5 pt-2 text-xs">
-            <div className={`flex justify-between font-medium ${s.subtext}`}>
-              <span>Subtotal</span>
-              <span>${(order.total - deliveryCost).toLocaleString("es-AR")}</span>
-            </div>
+            {(() => {
+              const itemsSubtotal = (order.items || []).reduce((sum: number, item: any) => sum + Number(item.subtotal || 0), 0);
+              const promoSavings = Number(order.quantityDiscountAmount || 0);
+              const appliedRules = Array.isArray(order.discountDetails?.appliedRules) ? order.discountDetails.appliedRules : null;
+              const otherSavings = Math.max(0, Math.round((itemsSubtotal - promoSavings - (order.total - deliveryCost)) * 100) / 100);
+              return (
+                <>
+                  <div className={`flex justify-between font-medium ${s.subtext}`}>
+                    <span>Subtotal productos</span>
+                    <span>${itemsSubtotal.toLocaleString("es-AR")}</span>
+                  </div>
+                  {promoSavings > 0 && (
+                    appliedRules?.length ? (
+                      appliedRules.map((rule: any) => (
+                        <div key={rule.ruleId || rule.name} className="flex justify-between font-bold text-emerald-500">
+                          <span>🔥 {rule.name}</span>
+                          <span>-${Number(rule.amount || 0).toLocaleString("es-AR")}</span>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="flex justify-between font-bold text-emerald-500">
+                        <span>🔥 {order.discountDetails?.name || "Promos y ofertas"}</span>
+                        <span>-${promoSavings.toLocaleString("es-AR")}</span>
+                      </div>
+                    )
+                  )}
+                  {otherSavings > 0.5 && (
+                    <div className="flex justify-between font-bold text-emerald-500">
+                      <span>Otros descuentos / cupones</span>
+                      <span>-${otherSavings.toLocaleString("es-AR")}</span>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
 
             {order.needsDelivery && deliveryCost > 0 && (
               <div className={`flex justify-between font-medium ${s.subtext}`}>

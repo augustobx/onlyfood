@@ -15,6 +15,7 @@ export const publicConfigSelect = {
   isStoreOpen: true,
   requireLoginForCheckout: true,
   closedMessage: true,
+  pickupAddress: true,
   primaryColor: true,
   secondaryColor: true,
   storeTheme: true,

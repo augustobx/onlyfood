@@ -12,8 +12,9 @@ const promotionSchema = z.object({
   id: idSchema.optional().nullable(),
   name: z.string().trim().min(2).max(120),
   description: z.string().trim().max(1000).optional().nullable(),
-  minQuantity: z.coerce.number().int().min(2).max(1000),
-  type: z.enum(["PERCENT", "FINAL_PRICE"]),
+  badgeText: z.string().trim().max(40).optional().nullable(),
+  minQuantity: z.coerce.number().int().min(1).max(1000),
+  type: z.enum(["PERCENT", "FINAL_PRICE", "AMOUNT"]),
   value: z.coerce.number().positive().max(100_000_000),
   priority: z.coerce.number().int().min(-10_000).max(10_000).default(0),
   startsAt: z.string().datetime().optional().nullable(),
@@ -45,6 +46,7 @@ export async function upsertQuantityDiscountAction(input: unknown) {
     const basePayload = {
       name: data.name,
       description: data.description || null,
+      badgeText: data.badgeText?.trim() || null,
       minQuantity: data.minQuantity,
       type: data.type,
       value: data.value,
@@ -84,6 +86,7 @@ export async function upsertQuantityDiscountAction(input: unknown) {
     revalidatePath("/");
     revalidatePath("/cart");
     revalidatePath("/checkout");
+    revalidatePath("/admin/live");
     return { success: true };
   } catch (error) {
     console.error("Quantity discount save error:", error);
@@ -101,6 +104,8 @@ export async function toggleQuantityDiscountAction(id: string, isActive: boolean
     await recordAuditLog({ tenantId: tenant.id, userId: user.id, action: "QUANTITY_DISCOUNT_STATUS_CHANGED", resource: "QuantityDiscount", details: { id, isActive } });
     revalidatePath("/admin/promotions");
     revalidatePath("/");
+    revalidatePath("/cart");
+    revalidatePath("/checkout");
     return { success: true };
   } catch {
     return { success: false, error: "No se pudo actualizar la promoción." };

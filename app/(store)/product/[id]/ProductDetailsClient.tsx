@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Minus, Plus, ShoppingBag } from "lucide-react";
+import { ChevronLeft, Flame, Minus, Plus, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCartStore } from "@/lib/store";
 import { FavoriteButton } from "@/components/pwa/FavoriteButton";
@@ -11,8 +11,10 @@ import { toast } from "sonner";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
+import { getProductOfferSummary, toQuantityDiscountRules, type StoreOffer } from "@/lib/offer-presentation";
+import { calculateBestQuantityDiscount } from "@/lib/quantity-discounts";
 
-export function ProductDetailsClient({ product, halfSiblings = [] }: { product: any, halfSiblings?: any[] }) {
+export function ProductDetailsClient({ product, halfSiblings = [], offers = [] }: { product: any, halfSiblings?: any[], offers?: StoreOffer[] }) {
   const router = useRouter();
   const { addItem } = useCartStore();
 
@@ -32,6 +34,14 @@ export function ProductDetailsClient({ product, halfSiblings = [] }: { product: 
   }
   const unitPrice = basePrice + extrasTotal;
   const totalPrice = unitPrice * quantity;
+  const offerSummary = getProductOfferSummary(product.id, basePrice, offers);
+  const livePromo = offers.length
+    ? calculateBestQuantityDiscount(
+        [{ productId: product.id, quantity, unitPrice, basePrice }],
+        toQuantityDiscountRules(offers),
+      )
+    : null;
+  const finalPreviewTotal = Math.max(0, totalPrice - (livePromo?.amount || 0));
 
   const handleIngredientToggle = (ingredientId: string, checked: boolean) => {
     if (!checked) setRemovedIngredients((prev) => [...prev, ingredientId]);
@@ -115,6 +125,17 @@ export function ProductDetailsClient({ product, halfSiblings = [] }: { product: 
             <FavoriteButton productId={product.id}/>
           </div>
           <p className="text-muted-foreground text-lg">{product.description}</p>
+          {offerSummary && (
+            <div className="promo-card-glow mt-3 flex items-center gap-3 rounded-2xl border border-orange-200 bg-gradient-to-r from-orange-50 to-rose-50 p-3.5 text-orange-950">
+              <span className="promo-badge-flash inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-orange-500 to-rose-600 text-white">
+                <Flame className="h-4 w-4" />
+              </span>
+              <div className="text-xs">
+                <p className="font-black text-sm">{offerSummary.offer.name} · {offerSummary.badgeLabel}</p>
+                <p className="opacity-85">{offerSummary.offer.description?.trim() || offerSummary.detailLabel}</p>
+              </div>
+            </div>
+          )}
           {product.allergenInfo && (
             <aside aria-label="Información sobre alérgenos"
               className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950">
@@ -281,7 +302,15 @@ export function ProductDetailsClient({ product, halfSiblings = [] }: { product: 
           className="w-full text-lg h-14 bg-orange-600 hover:bg-orange-700 text-white"
           onClick={handleAddToCart}
         >
-          Agregar {quantity} al pedido • ${totalPrice.toLocaleString('es-AR')}
+          Agregar {quantity} al pedido •{" "}
+          {livePromo && livePromo.amount > 0 ? (
+            <span className="ml-1 inline-flex items-center gap-1.5">
+              <span className="text-sm line-through opacity-75">${totalPrice.toLocaleString('es-AR')}</span>
+              <span>${finalPreviewTotal.toLocaleString('es-AR')}</span>
+            </span>
+          ) : (
+            `$${totalPrice.toLocaleString('es-AR')}`
+          )}
         </Button>
       </div>
     </div>

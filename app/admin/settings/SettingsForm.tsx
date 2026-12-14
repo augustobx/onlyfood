@@ -11,7 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { updateConfig, broadcastPushNotification, disconnectWhatsAppIntegration, retryWhatsAppNotification, testWhatsAppConnection } from "@/app/actions/admin-settings";
 import { testConfiguredPrinter } from "@/app/actions/admin-printing";
-import { Save, Store, Palette, Wallet, Megaphone, Send, Printer, CreditCard, MessageCircle, Calendar, Clock, CircleCheck, CircleAlert, RefreshCw, Unplug, Mail, Eye } from "lucide-react";
+import { Save, Store, Palette, Wallet, Megaphone, Send, Printer, CreditCard, MessageCircle, Calendar, Clock, CircleCheck, CircleAlert, RefreshCw, Unplug, Mail, Eye, MapPin } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { parseBusinessHours, DaySchedule } from "@/lib/business-hours";
@@ -121,6 +121,7 @@ export function SettingsForm({
       isStoreOpen: cfg.isStoreOpen,
       requireLoginForCheckout: Boolean(cfg.requireLoginForCheckout),
       closedMessage: cfg.closedMessage,
+      pickupAddress: cfg.pickupAddress || "",
       primaryColor: cfg.primaryColor,
       secondaryColor: cfg.secondaryColor,
       storeTheme: cfg.storeTheme || "ORIGINAL",
@@ -341,6 +342,24 @@ export function SettingsForm({
                   />
                   <p className="text-xs text-muted-foreground">Aparecerá en la barra superior en vez del texto clásico.</p>
                 </div>
+              </div>
+
+              <div className="space-y-2 rounded-xl border bg-slate-50 p-4">
+                <Label htmlFor="pickup-address" className="font-bold text-slate-800 flex items-center gap-2">
+                  <MapPin className="h-4 w-4 text-orange-600" />
+                  Dirección del local (Retiro en persona)
+                </Label>
+                <Input
+                  aria-label="Dirección del local (Retiro en persona)"
+                  id="pickup-address"
+                  maxLength={250}
+                  value={cfg.pickupAddress || ""}
+                  onChange={e => updateField("pickupAddress", e.target.value)}
+                  placeholder="Ej. Av. San Martín 1234, Local 2"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Cuando el cliente elija <strong>Retiro en local</strong> al finalizar la compra, verá esta dirección tanto en el checkout como en el seguimiento de su pedido.
+                </p>
               </div>
 
               <div className="space-y-2 rounded-xl border bg-slate-50 p-4">

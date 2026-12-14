@@ -11,7 +11,7 @@ import { createOrder, fetchConfig } from "@/app/actions/checkout";
 import { fetchCurrentClient } from "@/app/actions/auth";
 import { AuthModal } from "@/components/AuthModal";
 import { fetchClientAvailableCoupons } from "@/app/actions/client-rewards";
-import { ArrowRight, ArrowLeft, MapPin, Zap, Calendar, Clock, Star, Ticket, Check, X, Bike, Store, Banknote, CreditCard, Info, BookmarkPlus, Home } from "lucide-react";
+import { ArrowRight, ArrowLeft, MapPin, Zap, Calendar, Clock, Star, Ticket, Check, X, Bike, Store, Banknote, CreditCard, Info, BookmarkPlus, Home, Copy, ExternalLink } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import { analyzeCartSchedule, WEEK_DAYS } from "@/lib/weekly-menu";
@@ -1130,10 +1130,56 @@ export default function CheckoutPage() {
               </AnimatePresence>
 
               {fulfillmentChoice === "PICKUP" && (
-                <p className={`flex items-start gap-2 rounded-xl border p-3 text-xs leading-relaxed ${t.switchBg}`}>
-                  <Info className="h-4 w-4 shrink-0" aria-hidden="true"/>
-                  Elegiste retiro. Pasá por el local en el horario seleccionado.
-                </p>
+                <motion.div
+                  key="pickup-address-box"
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className={`rounded-2xl border p-3.5 sm:p-4 space-y-2.5 ${t.switchBg}`}
+                >
+                  <div className="flex items-start gap-2.5">
+                    <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${t.pillActive}`}>
+                      <MapPin className="h-4 w-4" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <p className={`text-xs font-black uppercase tracking-wide ${t.label}`}>
+                        {config?.pickupAddress?.trim() ? "Retirá tu pedido en nuestro local" : "Retiro en local"}
+                      </p>
+                      {config?.pickupAddress?.trim() ? (
+                        <p className={`text-sm font-black break-words ${t.heading}`}>
+                          {config.pickupAddress.trim()}
+                        </p>
+                      ) : (
+                        <p className={`text-xs leading-relaxed ${t.subtext}`}>
+                          Elegiste retiro. Pasá por el local en el horario seleccionado.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  {config?.pickupAddress?.trim() && (
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigator.clipboard.writeText(config.pickupAddress.trim());
+                          toast.success("Dirección del local copiada");
+                        }}
+                        className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-bold transition-colors ${t.backBtn}`}
+                      >
+                        <Copy className="h-3.5 w-3.5" />
+                        Copiar dirección
+                      </button>
+                      <a
+                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(config.pickupAddress.trim())}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-bold transition-colors ${t.backBtn}`}
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        Ver en mapa
+                      </a>
+                    </div>
+                  )}
+                </motion.div>
               )}
             </section>
 
@@ -1321,6 +1367,9 @@ export default function CheckoutPage() {
                     {fulfillmentChoice === "DELIVERY" && addressParts.street && (
                       <div className="break-words opacity-80">{formData.deliveryAddress}</div>
                     )}
+                    {fulfillmentChoice === "PICKUP" && config?.pickupAddress?.trim() && (
+                      <div className="break-words opacity-85">{config.pickupAddress.trim()}</div>
+                    )}
                   </div>
                 </div>
                 <div className="space-y-1">
@@ -1339,9 +1388,13 @@ export default function CheckoutPage() {
                 <span>${subtotal.toLocaleString("es-AR")}</span>
               </div>
               {quantityDiscount && (
-                <div className="flex justify-between text-emerald-600 font-bold text-[11px]">
-                  <span>📦 {quantityDiscount.name} ({quantityDiscount.qualifyingUnits} un.)</span>
-                  <span>-${quantityDiscount.amount.toLocaleString("es-AR")}</span>
+                <div className="space-y-1">
+                  {(quantityDiscount.appliedRules?.length ? quantityDiscount.appliedRules : [quantityDiscount]).map((rule) => (
+                    <div key={rule.ruleId} className="flex justify-between text-emerald-600 font-bold text-[11px]">
+                      <span>🔥 {rule.name} ({rule.qualifyingUnits} un.)</span>
+                      <span>-${rule.amount.toLocaleString("es-AR")}</span>
+                    </div>
+                  ))}
                 </div>
               )}
               {config?.globalDiscount > 0 && (

@@ -19,6 +19,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useCartStore } from "@/lib/store";
 import { ProductCustomizerModal } from "./ProductCustomizerModal";
+import { PromoShowcase } from "./PromoShowcase";
+import { getProductOfferSummary, type StoreOffer } from "@/lib/offer-presentation";
+import { useQuantityDiscountPreview } from "@/lib/use-quantity-discount";
 
 interface UrbanDarkStorefrontProps {
   categories: any[];
@@ -30,6 +33,7 @@ interface UrbanDarkStorefrontProps {
   onOpenPointsModal: () => void;
   loyaltyEnabled: boolean;
   seasonalTheme?: "HALLOWEEN";
+  offers?: StoreOffer[];
 }
 
 export function UrbanDarkStorefront({
@@ -42,15 +46,17 @@ export function UrbanDarkStorefront({
   onOpenPointsModal,
   loyaltyEnabled,
   seasonalTheme,
+  offers = [],
 }: UrbanDarkStorefrontProps) {
   const halloween = seasonalTheme === "HALLOWEEN";
   const { items, getTotal } = useCartStore();
+  const quantityDiscount = useQuantityDiscountPreview(items);
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<any | null>(null);
 
   const totalItemsCount = items.reduce((acc, i) => acc + i.quantity, 0);
-  const cartTotal = getTotal();
+  const cartTotal = Math.max(0, getTotal() - (quantityDiscount?.amount || 0));
 
   const allProducts = [
     ...combos,
@@ -286,6 +292,14 @@ export function UrbanDarkStorefront({
 
       {/* ═══ GRILLA PRINCIPAL ═══ */}
       <main className="max-w-7xl mx-auto px-3 sm:px-6 pt-5 sm:pt-8 space-y-8">
+        {!filteredProducts && offers.length > 0 && (
+          <PromoShowcase
+            offers={offers}
+            allProducts={allProducts}
+            theme={halloween ? "HALLOWEEN" : "URBAN_DARK"}
+            onSelectProduct={(prod) => setSelectedProduct(prod)}
+          />
+        )}
         {filteredProducts ? (
           <div className="space-y-3">
             <h2 className="text-sm font-bold text-slate-400">
@@ -293,7 +307,7 @@ export function UrbanDarkStorefront({
             </h2>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
               {filteredProducts.map((prod) => (
-                <UrbanProductCard key={prod.id} product={prod} onSelect={() => setSelectedProduct(prod)} loyaltyEnabled={loyaltyEnabled} />
+                <UrbanProductCard key={prod.id} product={prod} onSelect={() => setSelectedProduct(prod)} loyaltyEnabled={loyaltyEnabled} offers={offers} />
               ))}
             </div>
             {filteredProducts.length === 0 && (
@@ -309,7 +323,7 @@ export function UrbanDarkStorefront({
                 <h2 className="text-lg sm:text-xl font-black text-white">⚡ Combos Beats</h2>
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
                   {combos.map((combo) => (
-                    <UrbanProductCard key={combo.id} product={combo} onSelect={() => setSelectedProduct(combo)} isCombo loyaltyEnabled={loyaltyEnabled} />
+                    <UrbanProductCard key={combo.id} product={combo} onSelect={() => setSelectedProduct(combo)} isCombo loyaltyEnabled={loyaltyEnabled} offers={offers} />
                   ))}
                 </div>
               </section>
@@ -325,7 +339,7 @@ export function UrbanDarkStorefront({
                   </div>
                   <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
                     {cat.products.map((prod: any) => (
-                      <UrbanProductCard key={prod.id} product={prod} onSelect={() => setSelectedProduct(prod)} loyaltyEnabled={loyaltyEnabled} />
+                      <UrbanProductCard key={prod.id} product={prod} onSelect={() => setSelectedProduct(prod)} loyaltyEnabled={loyaltyEnabled} offers={offers} />
                     ))}
                   </div>
                 </section>
@@ -346,6 +360,7 @@ export function UrbanDarkStorefront({
         }
         theme="URBAN_DARK"
         loyaltyEnabled={loyaltyEnabled}
+        offers={offers}
       />
 
       {/* ═══ MOBILE BOTTOM DOCK ═══ */}
@@ -398,16 +413,21 @@ function UrbanProductCard({
   onSelect,
   isCombo = false,
   loyaltyEnabled,
+  offers = [],
 }: {
   product: any;
   onSelect: () => void;
   isCombo?: boolean;
   loyaltyEnabled: boolean;
+  offers?: StoreOffer[];
 }) {
+  const offerSummary = getProductOfferSummary(product.id, Number(product.basePrice || 0), offers);
   return (
     <div
       onClick={onSelect}
-      className="group cursor-pointer rounded-2xl border border-white/[0.06] bg-white/[0.03] transition-all duration-200 flex flex-col justify-between overflow-hidden active:scale-[0.97]"
+      className={`group cursor-pointer rounded-2xl border transition-all duration-200 flex flex-col justify-between overflow-hidden active:scale-[0.97] ${
+        offerSummary ? "promo-card-glow border-orange-500/45 bg-orange-950/20" : "border-white/[0.06] bg-white/[0.03]"
+      }`}
     >
       <div className="relative w-full aspect-square bg-[#0e1018] overflow-hidden">
         {product.imageUrl && product.showImage ? (
@@ -427,6 +447,11 @@ function UrbanProductCard({
         <div className="absolute inset-0 bg-gradient-to-t from-[#080a0f] via-transparent to-transparent opacity-80" />
 
         <div className="absolute top-2 left-2 flex flex-wrap gap-1">
+          {offerSummary && (
+            <span className="promo-badge-flash bg-gradient-to-r from-orange-500 to-rose-600 text-white font-black text-[9px] px-1.5 py-0.5 rounded-md shadow-md flex items-center gap-0.5">
+              <Flame className="w-2.5 h-2.5 fill-current" /> {offerSummary.badgeLabel}
+            </span>
+          )}
           {product.availableDays && !isDailyProduct(product.availableDays) && (
             <span className="bg-purple-700/90 text-white font-black text-[8px] px-1.5 py-0.5 rounded-md shadow-md">
               📅 {getProductBadgeLabel(product.availableDays)}
@@ -454,9 +479,16 @@ function UrbanProductCard({
         </div>
 
         <div className="pt-1.5 flex items-center justify-between border-t border-white/[0.06]">
-          <span className="font-black text-sm text-orange-400">
-            ${product.basePrice.toLocaleString("es-AR")}
-          </span>
+          <div className="flex items-baseline gap-1.5">
+            {offerSummary?.isIndividual && (
+              <span className="text-[11px] font-bold text-slate-500 line-through">
+                ${Number(product.basePrice).toLocaleString("es-AR")}
+              </span>
+            )}
+            <span className="font-black text-sm text-orange-400">
+              ${(offerSummary?.isIndividual ? offerSummary.discountedUnitPrice : product.basePrice).toLocaleString("es-AR")}
+            </span>
+          </div>
           <div className="h-7 w-7 rounded-lg bg-orange-600 text-white flex items-center justify-center shrink-0">
             <Plus className="w-3.5 h-3.5" />
           </div>

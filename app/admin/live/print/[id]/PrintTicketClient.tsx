@@ -263,7 +263,7 @@ export function PrintTicketClient({ order, config, ticketKind = "ALL" }: { order
               <span>Productos:</span>
               <span>${order.items.reduce((sum: number, item: any) => sum + item.subtotal, 0).toLocaleString("es-AR")}</span>
             </div>
-            {order.quantityDiscountAmount > 0 && <div className="flex justify-between font-bold"><span>Promo por cantidad:</span><span>-${order.quantityDiscountAmount.toLocaleString("es-AR")}</span></div>}
+            {order.quantityDiscountAmount > 0 && <div className="flex justify-between font-bold"><span>Promos y ofertas:</span><span>-${order.quantityDiscountAmount.toLocaleString("es-AR")}</span></div>}
             <div className="flex justify-between border-t border-black pt-1 text-base font-black">
               <span>TOTAL:</span>
               <span>${order.total.toLocaleString("es-AR")}</span>

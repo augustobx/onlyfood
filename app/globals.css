@@ -3,6 +3,7 @@
 @import "shadcn/tailwind.css";
 @import "./nexo-theme.css";
 @import "./halloween-theme.css";
+@import "./promos.css";
 
 @custom-variant dark (&:is(.dark *));
 

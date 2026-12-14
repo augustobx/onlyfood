@@ -7,15 +7,18 @@ import { Search, ShoppingBag, ShoppingCart, UserRound } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useCartStore } from "@/lib/store";
 import { ProductCustomizerModal } from "./ProductCustomizerModal";
+import { PromoShowcase } from "./PromoShowcase";
+import { getProductOfferSummary, type StoreOffer } from "@/lib/offer-presentation";
 
 type SignatureTheme = "FRESH_MARKET" | "RETRO_DINER";
 
-export function SignatureStorefront({ categories, combos, config, theme, loyaltyEnabled }: {
+export function SignatureStorefront({ categories, combos, config, theme, loyaltyEnabled, offers = [] }: {
   categories: any[];
   combos: any[];
   config: any;
   theme: SignatureTheme;
   loyaltyEnabled: boolean;
+  offers?: StoreOffer[];
 }) {
   const [query, setQuery] = useState("");
   const [categoryId, setCategoryId] = useState("all");
@@ -62,6 +65,16 @@ export function SignatureStorefront({ categories, combos, config, theme, loyalty
       </header>
 
       <main className="mx-auto max-w-7xl px-4">
+        {!query.trim() && offers.length > 0 && (
+          <div className="mb-8">
+            <PromoShowcase
+              offers={offers}
+              allProducts={[...combos, ...categories.flatMap((category) => category.products)]}
+              theme={theme}
+              onSelectProduct={(product) => setSelectedProduct(product)}
+            />
+          </div>
+        )}
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1"><Search className="absolute left-4 top-3.5 size-4 opacity-50" /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar en el menú" className={`h-11 rounded-full border-2 bg-white/70 pl-11 ${isFresh ? "border-[#173b2c]/25" : "border-[#251a32]"}`} /></div>
           <div className="flex gap-2 overflow-x-auto pb-1">
@@ -70,20 +83,24 @@ export function SignatureStorefront({ categories, combos, config, theme, loyalty
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {products.map((product: any) => (
-            <button key={product.id} onClick={() => setSelectedProduct(product)} className={`group overflow-hidden rounded-[2rem] border-2 text-left transition hover:-translate-y-1 hover:shadow-xl ${palette.card}`}>
-              <div className="relative aspect-[16/10] overflow-hidden bg-black/5">
-                {product.imageUrl && product.showImage !== false ? <Image src={product.imageUrl} alt={product.name} fill className="object-cover transition duration-500 group-hover:scale-105" sizes="(max-width: 640px) 100vw, 33vw" /> : <div className="grid h-full place-items-center"><ShoppingBag className="size-10 opacity-25" /></div>}
-                {product.isCombo && <span className={`absolute left-4 top-4 rounded-full px-3 py-1 text-[10px] font-black uppercase ${palette.accent}`}>Combo</span>}
-              </div>
-              <div className="p-5"><div className="flex items-start justify-between gap-3"><h2 className={`text-xl font-black ${isFresh ? "font-serif" : "uppercase"}`}>{product.name}</h2><span className={`rounded-full px-3 py-1 text-sm font-black ${palette.button}`}>${Number(product.basePrice).toLocaleString("es-AR")}</span></div><p className="mt-2 line-clamp-2 text-xs font-medium opacity-65">{product.description || "Personalizalo y agregalo a tu pedido."}</p></div>
-            </button>
-          ))}
+          {products.map((product: any) => {
+            const offerSummary = getProductOfferSummary(product.id, Number(product.basePrice || 0), offers);
+            return (
+              <button key={product.id} onClick={() => setSelectedProduct(product)} className={`group overflow-hidden rounded-[2rem] border-2 text-left transition hover:-translate-y-1 hover:shadow-xl ${offerSummary ? "promo-card-glow" : ""} ${palette.card}`}>
+                <div className="relative aspect-[16/10] overflow-hidden bg-black/5">
+                  {product.imageUrl && product.showImage !== false ? <Image src={product.imageUrl} alt={product.name} fill className="object-cover transition duration-500 group-hover:scale-105" sizes="(max-width: 640px) 100vw, 33vw" /> : <div className="grid h-full place-items-center"><ShoppingBag className="size-10 opacity-25" /></div>}
+                  {product.isCombo && <span className={`absolute left-4 top-4 rounded-full px-3 py-1 text-[10px] font-black uppercase ${palette.accent}`}>Combo</span>}
+                  {offerSummary && <span className="promo-badge-flash absolute right-4 top-4 rounded-full bg-gradient-to-r from-orange-600 to-rose-600 px-3 py-1 text-[10px] font-black uppercase text-white shadow-md">🔥 {offerSummary.badgeLabel}</span>}
+                </div>
+                <div className="p-5"><div className="flex items-start justify-between gap-3"><h2 className={`text-xl font-black ${isFresh ? "font-serif" : "uppercase"}`}>{product.name}</h2><div className="flex flex-col items-end shrink-0">{offerSummary?.isIndividual && <span className="text-[11px] font-bold line-through opacity-55">${Number(product.basePrice).toLocaleString("es-AR")}</span>}<span className={`rounded-full px-3 py-1 text-sm font-black ${palette.button}`}>${(offerSummary?.isIndividual ? offerSummary.discountedUnitPrice : Number(product.basePrice)).toLocaleString("es-AR")}</span></div></div><p className="mt-2 line-clamp-2 text-xs font-medium opacity-65">{product.description || "Personalizalo y agregalo a tu pedido."}</p></div>
+              </button>
+            );
+          })}
         </div>
         {products.length === 0 && <div className="py-20 text-center font-bold opacity-60">No encontramos productos con ese filtro.</div>}
       </main>
 
-      <ProductCustomizerModal product={selectedProduct} isOpen={Boolean(selectedProduct)} onClose={() => setSelectedProduct(null)} theme={theme} loyaltyEnabled={loyaltyEnabled} />
+      <ProductCustomizerModal product={selectedProduct} isOpen={Boolean(selectedProduct)} onClose={() => setSelectedProduct(null)} theme={theme} loyaltyEnabled={loyaltyEnabled} offers={offers} />
     </div>
   );
 }

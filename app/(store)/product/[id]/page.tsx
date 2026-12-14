@@ -1,4 +1,5 @@
 import { getTenantDb } from "@/lib/tenant-db";
+import { getTenantContext } from "@/lib/tenant-context";
 import { notFound } from "next/navigation";
 import { ProductDetailsClient } from "./ProductDetailsClient";
 
@@ -7,7 +8,9 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
 
   // 2. Esperamos a que los params lleguen
   const { id } = await params;
+  const tenant = await getTenantContext();
   const db = await getTenantDb();
+  const now = new Date();
 
   const product = await db.product.findUnique({
     where: { id: id }, // 3. Usamos 'id' directamente
@@ -48,9 +51,34 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
     });
   }
 
+  const activeOffers = tenant.features.has("quantityDiscounts")
+    ? await db.quantityDiscount.findMany({
+        where: {
+          isActive: true,
+          products: { some: { productId: product.id } },
+          AND: [
+            { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
+            { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
+          ],
+        },
+        select: {
+          id: true,
+          name: true,
+          description: true,
+          badgeText: true,
+          minQuantity: true,
+          type: true,
+          value: true,
+          priority: true,
+          products: { select: { productId: true } },
+        },
+        orderBy: [{ priority: "desc" }, { createdAt: "asc" }],
+      })
+    : [];
+
   return (
     <div className="max-w-3xl mx-auto">
-      <ProductDetailsClient product={product} halfSiblings={halfSiblings} />
+      <ProductDetailsClient product={product} halfSiblings={halfSiblings} offers={activeOffers} />
     </div>
   );
 }

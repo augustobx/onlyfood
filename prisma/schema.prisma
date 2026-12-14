@@ -22,6 +22,7 @@ model SystemConfig {
   isStoreOpen     Boolean @default(true)
   requireLoginForCheckout Boolean @default(false)
   closedMessage   String  @default("Lo sentimos, actualmente nuestro local se encuentra cerrado.")
+  pickupAddress   String  @default("") @db.VarChar(250)
 
   primaryColor   String @default("#f97316") // orange-500
   secondaryColor String @default("#9333ea") // purple-600
@@ -1140,9 +1141,10 @@ model QuantityDiscount {
   name        String
   description String?   @db.Text
   minQuantity Int
-  type        String // PERCENT, FINAL_PRICE
+  type        String // PERCENT, FINAL_PRICE, AMOUNT
   value       Float
   priority    Int       @default(0)
+  badgeText   String?   @db.VarChar(40)
   startsAt    DateTime?
   endsAt      DateTime?
   isActive    Boolean   @default(true)

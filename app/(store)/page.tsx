@@ -117,6 +117,8 @@ export default async function StorePage() {
       select: {
         id: true,
         name: true,
+        description: true,
+        badgeText: true,
         minQuantity: true,
         type: true,
         value: true,

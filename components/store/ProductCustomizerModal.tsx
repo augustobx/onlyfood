@@ -29,6 +29,8 @@ import {
   getProductBadgeLabel,
   getNextAvailableDate,
 } from "@/lib/weekly-menu";
+import { getProductOfferSummary, toQuantityDiscountRules, type StoreOffer } from "@/lib/offer-presentation";
+import { calculateBestQuantityDiscount } from "@/lib/quantity-discounts";
 
 interface ProductCustomizerModalProps {
   product: any | null;
@@ -37,6 +39,7 @@ interface ProductCustomizerModalProps {
   categoryProducts?: any[];
   theme?: "URBAN_DARK" | "FAST_NEO" | "CLEAN_BOUTIQUE" | "NEXO" | "ORIGINAL" | "FRESH_MARKET" | "RETRO_DINER" | "COMIC_FOOD_POP" | "ARCADE_KITCHEN" | "SUSHI_ZEN";
   loyaltyEnabled?: boolean;
+  offers?: StoreOffer[];
 }
 
 export function ProductCustomizerModal({
@@ -46,6 +49,7 @@ export function ProductCustomizerModal({
   categoryProducts = [],
   theme = "URBAN_DARK",
   loyaltyEnabled = true,
+  offers = [],
 }: ProductCustomizerModalProps) {
   const { addItem } = useCartStore();
 
@@ -113,6 +117,14 @@ export function ProductCustomizerModal({
   }
   const unitPrice = basePrice + extrasTotal;
   const totalPrice = unitPrice * quantity;
+  const offerSummary = getProductOfferSummary(product.id, basePrice, offers);
+  const livePromo = offers.length
+    ? calculateBestQuantityDiscount(
+        [{ productId: product.id, quantity, unitPrice, basePrice }],
+        toQuantityDiscountRules(offers),
+      )
+    : null;
+  const finalPreviewTotal = Math.max(0, totalPrice - (livePromo?.amount || 0));
 
   // Toggle removal of an ingredient
   const toggleRemovedIngredient = (ingId: string) => {
@@ -223,6 +235,11 @@ export function ProductCustomizerModal({
 
           {/* Badges superiores */}
           <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 z-20">
+            {offerSummary && (
+              <Badge className="promo-badge-flash bg-gradient-to-r from-orange-500 to-rose-600 text-white font-black text-[10px] px-2.5 py-0.5 rounded-lg shadow-md flex items-center gap-1 border border-white/30">
+                <Flame className="w-3 h-3 fill-current" /> {offerSummary.badgeLabel}
+              </Badge>
+            )}
             {product.availableDays && !isDailyProduct(product.availableDays) && (
               <Badge className="bg-purple-700 text-white font-black text-[10px] px-2 py-0.5 rounded-lg shadow-md flex items-center gap-1 border border-purple-500/50">
                 <Calendar className="w-3 h-3" /> {getProductBadgeLabel(product.availableDays)}
@@ -245,14 +262,40 @@ export function ProductCustomizerModal({
             <h3 className="text-xl sm:text-2xl font-black tracking-tight leading-tight drop-shadow-md">
               {product.name}
             </h3>
-            <span className="text-lg sm:text-xl font-black text-orange-400 drop-shadow-md">
-              ${unitPrice.toLocaleString("es-AR")}
-            </span>
+            <div className="flex items-baseline gap-2">
+              {offerSummary?.isIndividual && (
+                <span className="text-sm font-bold text-white/70 line-through drop-shadow-sm">
+                  ${unitPrice.toLocaleString("es-AR")}
+                </span>
+              )}
+              <span className="text-lg sm:text-xl font-black text-orange-400 drop-shadow-md">
+                ${(offerSummary?.isIndividual ? offerSummary.discountedUnitPrice + extrasTotal : unitPrice).toLocaleString("es-AR")}
+              </span>
+            </div>
           </div>
         </div>
 
         {/* Cuerpo Scrolleable */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5 overscroll-contain">
+          {offerSummary && (
+            <div className={`promo-card-glow rounded-2xl border p-3.5 flex items-center gap-3 ${
+              isDark
+                ? "border-orange-500/40 bg-orange-950/35 text-orange-100"
+                : "border-orange-200 bg-gradient-to-r from-orange-50 to-rose-50 text-orange-950"
+            }`}>
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-rose-600 text-white shadow-sm">
+                <Flame className="h-4 w-4" />
+              </div>
+              <div className="min-w-0 flex-1 text-xs">
+                <p className="font-black text-sm leading-tight">
+                  {offerSummary.offer.name} · {offerSummary.badgeLabel}
+                </p>
+                <p className="opacity-85 mt-0.5">
+                  {offerSummary.offer.description?.trim() || offerSummary.detailLabel}
+                </p>
+              </div>
+            </div>
+          )}
           {/* Banner de fecha de elaboración para menú semanal */}
           {product.availableDays && !isDailyProduct(product.availableDays) && (() => {
             const nextAvail = getNextAvailableDate(product.availableDays);
@@ -576,7 +619,14 @@ export function ProductCustomizerModal({
           >
             <span>Agregar al Pedido</span>
             <span className="mx-1">•</span>
-            <span>${totalPrice.toLocaleString("es-AR")}</span>
+            {livePromo && livePromo.amount > 0 ? (
+              <span className="flex items-center gap-1.5">
+                <span className="text-[11px] line-through opacity-70">${totalPrice.toLocaleString("es-AR")}</span>
+                <span>${finalPreviewTotal.toLocaleString("es-AR")}</span>
+              </span>
+            ) : (
+              <span>${totalPrice.toLocaleString("es-AR")}</span>
+            )}
           </Button>
         </div>
       </DialogContent>

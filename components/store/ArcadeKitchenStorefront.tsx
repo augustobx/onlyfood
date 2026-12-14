@@ -7,6 +7,9 @@ import { Crown, Gamepad2, Search, ShoppingBag, ShoppingCart, Star, Trophy, UserR
 import { Input } from "@/components/ui/input";
 import { useCartStore } from "@/lib/store";
 import { ProductCustomizerModal } from "./ProductCustomizerModal";
+import { PromoShowcase } from "./PromoShowcase";
+import { getProductOfferSummary, type StoreOffer } from "@/lib/offer-presentation";
+import { useQuantityDiscountPreview } from "@/lib/use-quantity-discount";
 import styles from "./ArcadeKitchenStorefront.module.css";
 
 type Props = {
@@ -18,14 +21,17 @@ type Props = {
   onOpenAuth: () => void;
   onOpenPointsModal: () => void;
   loyaltyEnabled: boolean;
+  offers?: StoreOffer[];
 };
 
-export function ArcadeKitchenStorefront({ categories, combos, config, loggedClient, currentPoints, onOpenAuth, onOpenPointsModal, loyaltyEnabled }: Props) {
+export function ArcadeKitchenStorefront({ categories, combos, config, loggedClient, currentPoints, onOpenAuth, onOpenPointsModal, loyaltyEnabled, offers = [] }: Props) {
   const [query, setQuery] = useState("");
   const [categoryId, setCategoryId] = useState("all");
   const [selectedProduct, setSelectedProduct] = useState<any | null>(null);
   const { items, getTotal } = useCartStore();
+  const quantityDiscount = useQuantityDiscountPreview(items);
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
+  const cartTotal = Math.max(0, getTotal() - (quantityDiscount?.amount || 0));
   const appName = config?.appName || "Mi comercio";
   const categoryProducts = selectedProduct?.isCombo
     ? combos
@@ -52,7 +58,7 @@ export function ArcadeKitchenStorefront({ categories, combos, config, loggedClie
           <div className="flex items-center gap-2">
             {loyaltyEnabled && <button type="button" onClick={loggedClient ? onOpenPointsModal : onOpenAuth} className="hidden h-10 items-center gap-2 border-2 border-fuchsia-400 bg-[#15113b] px-3 text-[10px] font-black uppercase text-yellow-200 shadow-[3px_3px_0_#ec4899] sm:flex"><Trophy className="size-4" />{loggedClient ? `${currentPoints} XP` : "VIP PLAYER"}</button>}
             <Link href="/profile" aria-label="Mis pedidos" className="grid size-10 place-items-center border-2 border-cyan-300 bg-[#15113b] text-cyan-200 shadow-[3px_3px_0_#2563eb]"><UserRound className="size-4" /></Link>
-            <Link href="/cart" className="relative flex h-10 items-center gap-2 border-2 border-yellow-200 bg-fuchsia-600 px-3 text-[10px] font-black uppercase shadow-[3px_3px_0_#32f5ff]"><ShoppingCart className="size-4" /><span className="hidden sm:inline">${getTotal().toLocaleString("es-AR")}</span>{itemCount > 0 && <span className="bg-yellow-200 px-1.5 text-[#090625]">{itemCount}</span>}</Link>
+            <Link href="/cart" className="relative flex h-10 items-center gap-2 border-2 border-yellow-200 bg-fuchsia-600 px-3 text-[10px] font-black uppercase shadow-[3px_3px_0_#32f5ff]"><ShoppingCart className="size-4" /><span className="hidden sm:inline">${cartTotal.toLocaleString("es-AR")}</span>{itemCount > 0 && <span className="bg-yellow-200 px-1.5 text-[#090625]">{itemCount}</span>}</Link>
           </div>
         </div>
       </nav>
@@ -77,6 +83,16 @@ export function ArcadeKitchenStorefront({ categories, combos, config, loggedClie
       )}
 
       <main className="mx-auto max-w-7xl px-4">
+        {!query.trim() && offers.length > 0 && (
+          <div className="mb-8">
+            <PromoShowcase
+              offers={offers}
+              allProducts={[...combos, ...categories.flatMap((category) => category.products)]}
+              theme="ARCADE_KITCHEN"
+              onSelectProduct={(product) => setSelectedProduct(product)}
+            />
+          </div>
+        )}
         <div className="mb-7 space-y-4">
           <div className="relative"><Search className="absolute left-4 top-3.5 size-5 text-cyan-300" /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="BUSCAR ÍTEM..." className="h-12 rounded-none border-2 border-cyan-300 bg-[#15113b] pl-12 font-mono text-sm font-black uppercase text-white shadow-[4px_4px_0_#ec4899] placeholder:text-violet-300/45" /></div>
           <div className="flex gap-3 overflow-x-auto pb-2">
@@ -86,22 +102,25 @@ export function ArcadeKitchenStorefront({ categories, combos, config, loggedClie
 
         <div className="mb-5 flex items-end justify-between"><div><p className="text-[9px] font-black uppercase tracking-[.3em] text-cyan-300">Seleccioná tu recompensa</p><h2 className="text-2xl font-black uppercase">Items disponibles</h2></div><span className="font-mono text-xs text-violet-300">{products.length} FOUND</span></div>
         <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
-          {products.map((product: any, index: number) => (
-            <button key={product.id} type="button" onClick={() => setSelectedProduct(product)} className={`${styles.card} group overflow-hidden bg-[#15113b] text-left`}>
-              <div className="relative aspect-[16/10] overflow-hidden border-b-2 border-cyan-300/70 bg-[#0d092e]">
-                {product.imageUrl && product.showImage !== false ? <Image src={product.imageUrl} alt={product.name} fill className="object-cover transition duration-300 group-hover:scale-105" sizes="(max-width: 640px) 100vw, 33vw" /> : <div className="grid h-full place-items-center"><ShoppingBag className="size-12 text-violet-300/30" /></div>}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#090625]/80 via-transparent to-transparent" />
-                <span className="absolute left-3 top-3 border border-yellow-200 bg-[#090625]/90 px-2 py-1 font-mono text-[9px] font-black uppercase text-yellow-200">{product.isCombo ? "POWER UP" : `ITEM ${String(index + 1).padStart(2, "0")}`}</span>
-                {loyaltyEnabled && product.points > 0 && <span className="absolute bottom-3 right-3 flex items-center gap-1 border border-cyan-300 bg-[#090625]/90 px-2 py-1 text-[9px] font-black text-cyan-200"><Star className="size-3 fill-current" /> +{product.points} XP</span>}
-              </div>
-              <div className="p-4"><div className="flex items-start justify-between gap-3"><h3 className="text-lg font-black uppercase leading-tight text-white">{product.name}</h3><span className="shrink-0 bg-fuchsia-600 px-2.5 py-1 font-mono text-sm font-black text-white">${Number(product.basePrice).toLocaleString("es-AR")}</span></div><p className="mt-2 line-clamp-2 text-xs font-medium text-violet-200/60">{product.description || "Configurá este item y sumalo a tu misión."}</p><span className="mt-4 inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-wider text-yellow-200"><Zap className="size-3 fill-current" /> Seleccionar item</span></div>
-            </button>
-          ))}
+          {products.map((product: any, index: number) => {
+            const offerSummary = getProductOfferSummary(product.id, Number(product.basePrice || 0), offers);
+            return (
+              <button key={product.id} type="button" onClick={() => setSelectedProduct(product)} className={`${styles.card} ${offerSummary ? "promo-card-glow" : ""} group overflow-hidden bg-[#15113b] text-left`}>
+                <div className="relative aspect-[16/10] overflow-hidden border-b-2 border-cyan-300/70 bg-[#0d092e]">
+                  {product.imageUrl && product.showImage !== false ? <Image src={product.imageUrl} alt={product.name} fill className="object-cover transition duration-300 group-hover:scale-105" sizes="(max-width: 640px) 100vw, 33vw" /> : <div className="grid h-full place-items-center"><ShoppingBag className="size-12 text-violet-300/30" /></div>}
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#090625]/80 via-transparent to-transparent" />
+                  <span className={`${offerSummary ? "promo-badge-flash bg-fuchsia-600 text-yellow-200 border-yellow-200" : "border-yellow-200 bg-[#090625]/90 text-yellow-200"} absolute left-3 top-3 border px-2 py-1 font-mono text-[9px] font-black uppercase`}>{offerSummary ? `🔥 ${offerSummary.badgeLabel}` : product.isCombo ? "POWER UP" : `ITEM ${String(index + 1).padStart(2, "0")}`}</span>
+                  {loyaltyEnabled && product.points > 0 && <span className="absolute bottom-3 right-3 flex items-center gap-1 border border-cyan-300 bg-[#090625]/90 px-2 py-1 text-[9px] font-black text-cyan-200"><Star className="size-3 fill-current" /> +{product.points} XP</span>}
+                </div>
+                <div className="p-4"><div className="flex items-start justify-between gap-3"><h3 className="text-lg font-black uppercase leading-tight text-white">{product.name}</h3><div className="flex flex-col items-end shrink-0">{offerSummary?.isIndividual && <span className="font-mono text-[10px] font-bold text-violet-300/60 line-through">${Number(product.basePrice).toLocaleString("es-AR")}</span>}<span className="bg-fuchsia-600 px-2.5 py-1 font-mono text-sm font-black text-white">${(offerSummary?.isIndividual ? offerSummary.discountedUnitPrice : Number(product.basePrice)).toLocaleString("es-AR")}</span></div></div><p className="mt-2 line-clamp-2 text-xs font-medium text-violet-200/60">{product.description || "Configurá este item y sumalo a tu misión."}</p><span className="mt-4 inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-wider text-yellow-200"><Zap className="size-3 fill-current" /> Seleccionar item</span></div>
+              </button>
+            );
+          })}
         </div>
         {products.length === 0 && <div className="border-2 border-cyan-300 bg-[#15113b] py-16 text-center font-mono text-sm font-black uppercase text-cyan-200 shadow-[6px_6px_0_#ec4899]">0 items found · probá otro nivel</div>}
       </main>
 
-      <ProductCustomizerModal product={selectedProduct} isOpen={Boolean(selectedProduct)} onClose={() => setSelectedProduct(null)} categoryProducts={categoryProducts} theme="ARCADE_KITCHEN" loyaltyEnabled={loyaltyEnabled} />
+      <ProductCustomizerModal product={selectedProduct} isOpen={Boolean(selectedProduct)} onClose={() => setSelectedProduct(null)} categoryProducts={categoryProducts} theme="ARCADE_KITCHEN" loyaltyEnabled={loyaltyEnabled} offers={offers} />
     </div>
   );
 }

@@ -17,6 +17,7 @@ const optionalAssetUrl = z.union([z.literal(""), z.string().url().max(2048), z.s
 const configSchema = z.object({
   appName: z.string().trim().min(1).max(80),
   isStoreOpen: z.boolean(), requireLoginForCheckout: z.boolean().default(false), closedMessage: z.string().trim().min(1).max(500),
+  pickupAddress: z.string().trim().max(250).default(""),
   primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/), secondaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   storeTheme: z.enum(["ORIGINAL", "NEXO", "URBAN_DARK", "FAST_NEO", "CLEAN_BOUTIQUE", "FRESH_MARKET", "RETRO_DINER", "COMIC_FOOD_POP", "ARCADE_KITCHEN", "SUSHI_ZEN", "HALLOWEEN"]),
   splashEnabled: z.boolean(), splashDuration: z.number().int().min(0).max(30),
@@ -181,9 +182,15 @@ export async function updateConfig(id: string, data: unknown, changedFields?: st
       } else {
         await tx.systemConfig.update({ where: { id: config.id }, data: safeConfigData });
       }
+      if (!changedFields || changedFields.includes("pickupAddress")) {
+        await tx.location.updateMany({
+          where: { tenantId: tenant.id, isMain: true },
+          data: { address: parsed.data.pickupAddress || null },
+        });
+      }
     });
 
-    revalidatePath("/admin/settings"); revalidatePath("/admin/live"); revalidatePath("/");
+    revalidatePath("/admin/settings"); revalidatePath("/admin/live"); revalidatePath("/checkout"); revalidatePath("/");
     return {
       success: true,
       whatsappConfigured: Boolean(nextWhatsApp.apiToken && nextWhatsApp.phoneNumberId && nextWhatsApp.verifyToken),

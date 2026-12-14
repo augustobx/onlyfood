@@ -13,6 +13,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { useCartStore } from "@/lib/store";
 import { ProductCustomizerModal } from "./ProductCustomizerModal";
+import { PromoShowcase } from "./PromoShowcase";
+import { getProductOfferSummary, type StoreOffer } from "@/lib/offer-presentation";
+import { useQuantityDiscountPreview } from "@/lib/use-quantity-discount";
 
 interface CleanBoutiqueStorefrontProps {
   categories: any[];
@@ -23,6 +26,7 @@ interface CleanBoutiqueStorefrontProps {
   onOpenAuth: () => void;
   onOpenPointsModal: () => void;
   loyaltyEnabled: boolean;
+  offers?: StoreOffer[];
 }
 
 export function CleanBoutiqueStorefront({
@@ -34,14 +38,16 @@ export function CleanBoutiqueStorefront({
   onOpenAuth,
   onOpenPointsModal,
   loyaltyEnabled,
+  offers = [],
 }: CleanBoutiqueStorefrontProps) {
   const { items, getTotal } = useCartStore();
+  const quantityDiscount = useQuantityDiscountPreview(items);
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<any | null>(null);
 
   const totalItemsCount = items.reduce((acc, i) => acc + i.quantity, 0);
-  const cartTotal = getTotal();
+  const cartTotal = Math.max(0, getTotal() - (quantityDiscount?.amount || 0));
 
   const allProducts = [
     ...combos,
@@ -225,6 +231,14 @@ export function CleanBoutiqueStorefront({
 
       {/* ═══ LISTADO ═══ */}
       <main className="max-w-5xl mx-auto px-3.5 pt-5 space-y-6">
+        {!filteredProducts && offers.length > 0 && (
+          <PromoShowcase
+            offers={offers}
+            allProducts={allProducts}
+            theme="CLEAN_BOUTIQUE"
+            onSelectProduct={(prod) => setSelectedProduct(prod)}
+          />
+        )}
         {filteredProducts ? (
           <div className="space-y-3">
             <h3 className="text-xs font-bold uppercase text-stone-400">
@@ -232,7 +246,7 @@ export function CleanBoutiqueStorefront({
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {filteredProducts.map((p) => (
-                <BoutiqueCard key={p.id} product={p} onSelect={() => setSelectedProduct(p)} loyaltyEnabled={loyaltyEnabled} />
+                <BoutiqueCard key={p.id} product={p} onSelect={() => setSelectedProduct(p)} loyaltyEnabled={loyaltyEnabled} offers={offers} />
               ))}
             </div>
           </div>
@@ -245,7 +259,7 @@ export function CleanBoutiqueStorefront({
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {combos.map((combo) => (
-                    <BoutiqueCard key={combo.id} product={combo} onSelect={() => setSelectedProduct(combo)} isCombo loyaltyEnabled={loyaltyEnabled} />
+                    <BoutiqueCard key={combo.id} product={combo} onSelect={() => setSelectedProduct(combo)} isCombo loyaltyEnabled={loyaltyEnabled} offers={offers} />
                   ))}
                 </div>
               </div>
@@ -261,7 +275,7 @@ export function CleanBoutiqueStorefront({
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {cat.products.map((prod: any) => (
-                      <BoutiqueCard key={prod.id} product={prod} onSelect={() => setSelectedProduct(prod)} loyaltyEnabled={loyaltyEnabled} />
+                      <BoutiqueCard key={prod.id} product={prod} onSelect={() => setSelectedProduct(prod)} loyaltyEnabled={loyaltyEnabled} offers={offers} />
                     ))}
                   </div>
                 </div>
@@ -282,6 +296,7 @@ export function CleanBoutiqueStorefront({
         }
         theme="CLEAN_BOUTIQUE"
         loyaltyEnabled={loyaltyEnabled}
+        offers={offers}
       />
 
       {/* ═══ FLOATING BOTTOM BAR ═══ */}
@@ -314,16 +329,21 @@ function BoutiqueCard({
   onSelect,
   isCombo = false,
   loyaltyEnabled,
+  offers = [],
 }: {
   product: any;
   onSelect: () => void;
   isCombo?: boolean;
   loyaltyEnabled: boolean;
+  offers?: StoreOffer[];
 }) {
+  const offerSummary = getProductOfferSummary(product.id, Number(product.basePrice || 0), offers);
   return (
     <div
       onClick={onSelect}
-      className="group cursor-pointer p-3 sm:p-4 rounded-2xl bg-white border border-stone-300/50 shadow-xs hover:shadow-md transition-all flex gap-3 items-center justify-between active:scale-[0.98]"
+      className={`group cursor-pointer p-3 sm:p-4 rounded-2xl border shadow-xs hover:shadow-md transition-all flex gap-3 items-center justify-between active:scale-[0.98] ${
+        offerSummary ? "promo-card-glow bg-amber-50/40 border-amber-400/70" : "bg-white border-stone-300/50"
+      }`}
     >
       <div className="flex-1 space-y-1.5 min-w-0">
         <div className="space-y-0.5">
@@ -331,6 +351,11 @@ function BoutiqueCard({
             <h4 className="font-serif font-bold text-sm text-stone-900 leading-tight truncate">
               {product.name}
             </h4>
+            {offerSummary && (
+              <span className="promo-badge-flash text-[8px] font-black text-white bg-gradient-to-r from-orange-600 to-rose-600 px-1.5 py-0.5 rounded shrink-0">
+                🔥 {offerSummary.badgeLabel}
+              </span>
+            )}
             {product.availableDays && !isDailyProduct(product.availableDays) && (
               <span className="text-[8px] font-bold text-purple-800 bg-purple-100 px-1.5 py-0.5 rounded shrink-0">
                 📅 {getProductBadgeLabel(product.availableDays)}
@@ -370,9 +395,16 @@ function BoutiqueCard({
         )}
 
         <div className="pt-1.5 flex items-center justify-between border-t border-stone-200/80">
-          <span className="font-black text-sm text-stone-900">
-            ${product.basePrice.toLocaleString("es-AR")}
-          </span>
+          <div className="flex items-baseline gap-1.5">
+            {offerSummary?.isIndividual && (
+              <span className="text-[11px] font-bold text-stone-400 line-through">
+                ${Number(product.basePrice).toLocaleString("es-AR")}
+              </span>
+            )}
+            <span className="font-black text-sm text-stone-900">
+              ${(offerSummary?.isIndividual ? offerSummary.discountedUnitPrice : product.basePrice).toLocaleString("es-AR")}
+            </span>
+          </div>
           <span className="text-[10px] font-bold text-amber-800 group-hover:underline">
             Pedir →
           </span>
