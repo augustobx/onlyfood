@@ -977,7 +977,7 @@ export function StorefrontClient({ categories, combos, loggedClient, config, pri
       <div className="store-hero bg-brand-primary pb-12 pt-12 px-4 rounded-b-[40px] shadow-sm mb-[-20px] relative z-0 border-b-4 overflow-hidden" style={{ borderColor: 'rgba(0,0,0,0.05)' }}>
         {isNexoChristmas && (
           <>
-            <ChristmasStringLights className="-mt-12 mb-5 z-20" />
+            <ChristmasStringLights className="absolute inset-x-0 top-0 z-20" />
             <SantaSleighFlyover />
             <ChristmasForestSilhouette mode="dark" />
             <ChristmasHangingBaubles className="absolute top-2 left-3 sm:left-8 z-10" />

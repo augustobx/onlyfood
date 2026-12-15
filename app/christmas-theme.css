@@ -249,12 +249,34 @@
 
 .theme-nexo-navidad .store-hero {
   min-height: 430px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   background:
     radial-gradient(circle at 80% 18%, rgba(253, 230, 138, 0.3), transparent 34%),
     radial-gradient(circle at 14% 82%, rgba(220, 38, 38, 0.28), transparent 38%),
     linear-gradient(145deg, #051811 0%, #0d3325 46%, #88181f 100%) !important;
   box-shadow: 0 34px 90px rgba(0, 0, 0, 0.45), 0 0 40px rgba(251, 191, 36, 0.14);
   border: 2px solid rgba(253, 230, 138, 0.45) !important;
+}
+
+@media (max-width: 767px) {
+  .theme-nexo-navidad .store-hero {
+    min-height: 390px;
+    padding: 5.75rem 1.1rem 6rem;
+  }
+
+  .theme-nexo-navidad .store-hero .hero-copy h1 {
+    font-size: clamp(2.3rem, 10vw, 3.2rem);
+    line-height: 0.94;
+  }
+}
+
+.theme-nexo-navidad .store-hero .hero-copy {
+  width: 100%;
+  margin-inline: auto;
+  text-align: center;
 }
 
 .theme-nexo-navidad .store-hero .hero-copy h1 span {
