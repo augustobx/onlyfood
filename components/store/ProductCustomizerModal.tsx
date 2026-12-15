@@ -31,13 +31,14 @@ import {
 } from "@/lib/weekly-menu";
 import { getProductOfferSummary, toQuantityDiscountRules, type StoreOffer } from "@/lib/offer-presentation";
 import { calculateBestQuantityDiscount } from "@/lib/quantity-discounts";
+import type { StoreThemeId } from "@/lib/store-themes";
 
 interface ProductCustomizerModalProps {
   product: any | null;
   isOpen: boolean;
   onClose: () => void;
   categoryProducts?: any[];
-  theme?: "URBAN_DARK" | "FAST_NEO" | "CLEAN_BOUTIQUE" | "NEXO" | "ORIGINAL" | "FRESH_MARKET" | "RETRO_DINER" | "COMIC_FOOD_POP" | "ARCADE_KITCHEN" | "SUSHI_ZEN";
+  theme?: StoreThemeId;
   loyaltyEnabled?: boolean;
   offers?: StoreOffer[];
 }
@@ -101,7 +102,9 @@ export function ProductCustomizerModal({
   if (!product) return null;
 
   const isSushi = theme === "SUSHI_ZEN";
-  const isDark = theme === "URBAN_DARK" || theme === "ARCADE_KITCHEN" || isSushi;
+  const isChristmasDark = theme === "NAVIDAD_OSCURO";
+  const isChristmasLight = theme === "NAVIDAD_CLARO" || theme === "NEXO_NAVIDAD";
+  const isDark = theme === "URBAN_DARK" || theme === "ARCADE_KITCHEN" || isSushi || isChristmasDark;
   const isClean = theme === "CLEAN_BOUTIQUE";
   const isComic = theme === "COMIC_FOOD_POP";
   const isArcade = theme === "ARCADE_KITCHEN";
@@ -193,6 +196,10 @@ export function ProductCustomizerModal({
             ? "rounded-none border-2 border-cyan-300 bg-[#15113b] text-white shadow-[8px_8px_0_#ec4899]"
             : isComic
             ? "rounded-2xl border-[3px] border-[#17121f] bg-[#fff7db] text-[#17121f] shadow-[8px_8px_0_#17121f]"
+            : isChristmasDark
+            ? "bg-[#0b1b15] text-[#faf6ec] border-amber-400/35 shadow-black/80"
+            : isChristmasLight
+            ? "bg-[#fdf9f2] text-[#173327] border-amber-700/25 shadow-xl"
             : isSushi
             ? "bg-[#121722] text-slate-100 border-amber-500/35 shadow-black/80"
             : isDark
@@ -268,7 +275,7 @@ export function ProductCustomizerModal({
                   ${unitPrice.toLocaleString("es-AR")}
                 </span>
               )}
-              <span className="text-lg sm:text-xl font-black text-orange-400 drop-shadow-md">
+              <span className={`text-lg sm:text-xl font-black drop-shadow-md ${isChristmasDark || isChristmasLight ? "text-amber-300" : "text-orange-400"}`}>
                 ${(offerSummary?.isIndividual ? offerSummary.discountedUnitPrice + extrasTotal : unitPrice).toLocaleString("es-AR")}
               </span>
             </div>
@@ -534,7 +541,11 @@ export function ProductCustomizerModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               className={`rounded-xl text-xs h-14 ${
-                isSushi
+                isChristmasDark
+                  ? "bg-[#07130f] border-amber-400/25 text-white placeholder:text-emerald-200/45 focus:border-amber-400/60"
+                  : isChristmasLight
+                  ? "bg-white border-emerald-900/20 text-[#173327] placeholder:text-[#6f857b] focus:border-red-700"
+                  : isSushi
                   ? "bg-[#0c1017] border-white/15 text-white placeholder:text-slate-500 focus:border-amber-500/60"
                   : isDark
                   ? "bg-slate-900 border-slate-800 text-white placeholder:text-slate-600 focus:border-orange-500"
@@ -551,6 +562,10 @@ export function ProductCustomizerModal({
               ? "bg-[#090625] border-cyan-300"
               : isComic
               ? "bg-[#fff7db] border-[#17121f]"
+              : isChristmasDark
+              ? "bg-[#081611] border-amber-400/20"
+              : isChristmasLight
+              ? "bg-[#fbf6ee] border-emerald-900/15"
               : isSushi
               ? "bg-[#0d1017] border-white/10"
               : isDark
@@ -565,6 +580,10 @@ export function ProductCustomizerModal({
                 ? "rounded-none bg-[#15113b] border-cyan-300"
                 : isComic
                 ? "bg-white border-[#17121f] border-2"
+                : isChristmasDark
+                ? "bg-[#0d2019] border-amber-400/30 text-white"
+                : isChristmasLight
+                ? "bg-white border-emerald-900/20 text-[#173327]"
                 : isSushi
                 ? "bg-[#141923] border-white/15 text-white"
                 : isDark
@@ -611,6 +630,10 @@ export function ProductCustomizerModal({
                 ? "rounded-none border-2 border-yellow-200 bg-fuchsia-600 shadow-[4px_4px_0_#32f5ff]"
                 : isComic
                 ? "rounded-xl border-2 border-[#17121f] shadow-[4px_4px_0_#17121f]"
+                : isChristmasDark
+                ? "rounded-2xl bg-gradient-to-r from-red-700 via-rose-700 to-amber-600 hover:brightness-110 shadow-lg shadow-red-950/50"
+                : isChristmasLight
+                ? "rounded-2xl bg-gradient-to-r from-[#14532d] to-[#b91c1c] hover:brightness-110 shadow-lg shadow-emerald-950/20"
                 : isSushi
                 ? "rounded-2xl bg-gradient-to-r from-rose-600 to-amber-600 hover:brightness-110 shadow-lg shadow-rose-950/50"
                 : "rounded-2xl bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-700 hover:to-amber-600 shadow-lg shadow-orange-600/30"

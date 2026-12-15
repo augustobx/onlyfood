@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/button";
 import { LogoutButton } from "./LogoutButton";
 import { ClientSecuritySettings } from "@/components/ClientSecuritySettings";
 import { SavedAddressesManager } from "@/components/SavedAddressesManager";
+import { isDarkStoreTheme } from "@/lib/store-themes";
 import { getClientSavedAddresses } from "@/app/actions/client-addresses";
 import { ReorderButton } from "@/components/pwa/ReorderButton";
 
@@ -143,6 +144,9 @@ export default async function ProfilePage() {
   ]);
 
   const isSushiZen = config?.storeTheme === "SUSHI_ZEN";
+  const isChristmasDark = config?.storeTheme === "NAVIDAD_OSCURO";
+  const isDarkProfile = isDarkStoreTheme(config?.storeTheme);
+  const isDarkStyledCards = isSushiZen || isChristmasDark;
 
   const activeOrders = orders.filter(o => o.status !== "DELIVERED" && o.status !== "CANCELLED");
   const pastOrders = orders.filter(o => o.status === "DELIVERED" || o.status === "CANCELLED");
@@ -199,10 +203,12 @@ export default async function ProfilePage() {
   return (
     <div className="profile-page max-w-2xl mx-auto pb-24 px-4 sm:px-0">
       {/* Header */}
-      <div className={`flex items-center gap-4 mb-6 ${isSushiZen ? "text-slate-100" : "text-slate-800"}`}>
+      <div className={`flex items-center gap-4 mb-6 ${isDarkProfile ? "text-slate-100" : "text-slate-800"}`}>
          <Link href="/">
            <button className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${
-             isSushiZen
+             isChristmasDark
+               ? "bg-[#0d2019] border border-amber-400/25 text-amber-100 hover:text-white hover:bg-white/10 shadow-md"
+               : isDarkProfile
                ? "bg-[#141923] border border-white/10 text-slate-300 hover:text-white hover:bg-white/10 shadow-md"
                : "bg-white border shadow-sm text-slate-600 hover:bg-slate-50"
            }`} aria-label="Volver a la tienda">
@@ -210,16 +216,16 @@ export default async function ProfilePage() {
            </button>
          </Link>
          <div className="flex-1">
-           <span className={`text-xs font-black uppercase tracking-wider ${isSushiZen ? "text-amber-400" : "text-orange-600"}`}>Tu Espacio de Beneficios</span>
-           <h1 className={`text-3xl font-black tracking-tight ${isSushiZen ? "text-white" : "text-slate-900"}`}>Mi Perfil</h1>
-           <p className={`text-sm font-medium ${isSushiZen ? "text-slate-400" : "text-muted-foreground"}`}>Hola, {client.name || client.phone}!</p>
+           <span className={`text-xs font-black uppercase tracking-wider ${isDarkStyledCards ? "text-amber-400" : "text-orange-600"}`}>Tu Espacio de Beneficios</span>
+           <h1 className={`text-3xl font-black tracking-tight ${isDarkProfile ? "text-white" : "text-slate-900"}`}>Mi Perfil</h1>
+           <p className={`text-sm font-medium ${isDarkProfile ? "text-slate-300" : "text-muted-foreground"}`}>Hola, {client.name || client.phone}!</p>
          </div>
          <LogoutButton />
       </div>
 
       <ClientSecuritySettings initialName={client.name || ""} phone={client.phone} initialEmail={client.email || ""} verified={Boolean(client.emailVerifiedAt)} />
       <SavedAddressesManager initialAddresses={savedAddresses}
-        dark={["SUSHI_ZEN", "URBAN_DARK", "HALLOWEEN", "ARCADE_KITCHEN"].includes(config?.storeTheme || "")} />
+        dark={isDarkProfile} />
 
       {/* ═══ VIP LOYALTY TIER & POINTS CARD ═══ */}
       {loyaltyEnabled && <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-purple-950 rounded-[2.5rem] p-7 text-white shadow-xl mb-8 relative overflow-hidden border border-white/10">
@@ -298,12 +304,12 @@ export default async function ProfilePage() {
         <div className="mb-8 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Ticket className={`w-5 h-5 ${isSushiZen ? "text-amber-400" : "text-emerald-600"}`} />
-              <h3 className={`text-xl font-black ${isSushiZen ? "text-white" : "text-slate-900"}`}>
+              <Ticket className={`w-5 h-5 ${isDarkStyledCards ? "text-amber-400" : "text-emerald-600"}`} />
+              <h3 className={`text-xl font-black ${isDarkProfile ? "text-white" : "text-slate-900"}`}>
                 Tus Cupones y Premios Disponibles
               </h3>
             </div>
-            <Link href="/" className={`text-xs font-black ${isSushiZen ? "text-amber-400 hover:underline" : "text-emerald-700 hover:underline"}`}>
+            <Link href="/" className={`text-xs font-black ${isDarkStyledCards ? "text-amber-400 hover:underline" : "text-emerald-700 hover:underline"}`}>
               Usar en el menú →
             </Link>
           </div>
@@ -312,7 +318,9 @@ export default async function ProfilePage() {
             {/* Premio de Ruleta si está vigente */}
             {activeRouletteWin && (
               <div className={`p-4.5 rounded-3xl border transition-all ${
-                isSushiZen
+                isChristmasDark
+                  ? "bg-[#0d2019] border-amber-400/40 text-white shadow-lg"
+                  : isSushiZen
                   ? "bg-[#121722] border-amber-500/40 text-white shadow-lg"
                   : "bg-gradient-to-br from-amber-50 to-orange-50 border-amber-300 text-slate-900 shadow-xs"
               }`}>
@@ -320,23 +328,23 @@ export default async function ProfilePage() {
                   <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-lg bg-amber-500 text-white flex items-center gap-1 shadow-xs">
                     <Sparkles className="w-3 h-3" /> Ruleta Diaria
                   </span>
-                  <span className="text-[10px] font-bold text-amber-700">
+                  <span className={`text-[10px] font-bold ${isDarkStyledCards ? "text-amber-300" : "text-amber-700"}`}>
                     Vence hoy {new Date(activeRouletteWin.expiresAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })} hs
                   </span>
                 </div>
-                <div className="mt-2.5 font-black text-base text-slate-900">
+                <div className={`mt-2.5 font-black text-base ${isDarkStyledCards ? "text-white" : "text-slate-900"}`}>
                   {activeRouletteWin.prize?.name || "Premio Sorpresa"}
                 </div>
-                <p className="text-xs text-slate-600 font-medium mt-0.5">
+                <p className={`text-xs font-medium mt-0.5 ${isDarkStyledCards ? "text-slate-300" : "text-slate-600"}`}>
                   {activeRouletteWin.prize?.type === "PERCENT"
                     ? `${activeRouletteWin.prize.value}% OFF en tu pedido`
                     : activeRouletteWin.prize?.type === "AMOUNT"
                       ? `$${activeRouletteWin.prize.value} de descuento directo`
                       : "Producto sorpresa gratis en tu carrito"}
                 </p>
-                <div className="mt-3.5 pt-2.5 border-t border-amber-200/60 flex items-center justify-between text-xs">
-                  <span className="text-[11px] font-bold text-emerald-700">✓ Listo para aplicar</span>
-                  <Link href="/" className="font-black text-xs text-amber-700 hover:underline">
+                <div className={`mt-3.5 pt-2.5 border-t flex items-center justify-between text-xs ${isDarkStyledCards ? "border-white/10" : "border-amber-200/60"}`}>
+                  <span className={`text-[11px] font-bold ${isDarkStyledCards ? "text-emerald-300" : "text-emerald-700"}`}>✓ Listo para aplicar</span>
+                  <Link href="/" className={`font-black text-xs hover:underline ${isDarkStyledCards ? "text-amber-300" : "text-amber-700"}`}>
                     Ir al menú →
                   </Link>
                 </div>
@@ -348,7 +356,9 @@ export default async function ProfilePage() {
               <div
                 key={coupon.id}
                 className={`p-4.5 rounded-3xl border transition-all ${
-                  isSushiZen
+                  isChristmasDark
+                    ? "bg-[#0d2019] border-emerald-400/40 text-white shadow-lg"
+                    : isSushiZen
                     ? "bg-[#121722] border-emerald-500/40 text-white shadow-lg"
                     : "bg-gradient-to-br from-emerald-50 to-teal-50 border-emerald-200 text-slate-900 shadow-xs"
                 }`}
@@ -357,23 +367,23 @@ export default async function ProfilePage() {
                   <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-lg bg-emerald-600 text-white flex items-center gap-1 shadow-xs">
                     <Gift className="w-3 h-3" /> Puntos Canjeados
                   </span>
-                  <span className="text-[10px] font-bold text-emerald-800">
+                  <span className={`text-[10px] font-bold ${isDarkStyledCards ? "text-emerald-300" : "text-emerald-800"}`}>
                     {coupon.pointsSpent} pts usados
                   </span>
                 </div>
-                <div className="mt-2.5 font-black text-base text-slate-900">
+                <div className={`mt-2.5 font-black text-base ${isDarkStyledCards ? "text-white" : "text-slate-900"}`}>
                   {coupon.reward?.name || "Cupón Canjeado"}
                 </div>
-                <p className="text-xs text-slate-600 font-medium mt-0.5">
+                <p className={`text-xs font-medium mt-0.5 ${isDarkStyledCards ? "text-slate-300" : "text-slate-600"}`}>
                   {coupon.reward?.type === "PERCENT"
                     ? `${coupon.reward.value}% OFF en tu compra`
                     : coupon.reward?.type === "AMOUNT"
                       ? `$${coupon.reward.value} de descuento directo`
                       : `${coupon.reward?.value && coupon.reward.value > 1 ? `${coupon.reward.value}x ` : ""}Producto gratis: ${coupon.reward?.product?.name || "seleccionado"}`}
                 </p>
-                <div className="mt-3.5 pt-2.5 border-t border-emerald-200/60 flex items-center justify-between text-xs">
-                  <span className="text-[11px] font-bold text-emerald-700">✓ Disponible en checkout</span>
-                  <Link href="/" className="font-black text-xs text-emerald-800 hover:underline">
+                <div className={`mt-3.5 pt-2.5 border-t flex items-center justify-between text-xs ${isDarkStyledCards ? "border-white/10" : "border-emerald-200/60"}`}>
+                  <span className={`text-[11px] font-bold ${isDarkStyledCards ? "text-emerald-300" : "text-emerald-700"}`}>✓ Disponible en checkout</span>
+                  <Link href="/" className={`font-black text-xs hover:underline ${isDarkStyledCards ? "text-amber-300" : "text-emerald-800"}`}>
                     Canjear en carrito →
                   </Link>
                 </div>
@@ -384,10 +394,10 @@ export default async function ProfilePage() {
       )}
 
       <div id="my-orders" className="scroll-mt-20 mb-5">
-        <h2 className={`text-2xl font-black ${["SUSHI_ZEN", "URBAN_DARK", "HALLOWEEN", "ARCADE_KITCHEN"].includes(config?.storeTheme || "") ? "text-white" : "text-slate-900"}`}>
+        <h2 className={`text-2xl font-black ${isDarkProfile ? "text-white" : "text-slate-900"}`}>
           Tus pedidos
         </h2>
-        <p className={`text-sm ${["SUSHI_ZEN", "URBAN_DARK", "HALLOWEEN", "ARCADE_KITCHEN"].includes(config?.storeTheme || "") ? "text-slate-400" : "text-slate-600"}`}>
+        <p className={`text-sm ${isDarkProfile ? "text-slate-300" : "text-slate-600"}`}>
           Seguí tus pedidos activos, los programados y tus compras anteriores.
         </p>
       </div>
@@ -396,25 +406,27 @@ export default async function ProfilePage() {
       {todayActiveOrders.length > 0 && (
         <div className="mb-8 space-y-3">
           <div className="flex items-center gap-2">
-            <Flame className={`w-5 h-5 ${isSushiZen ? "text-amber-400" : "text-orange-600"}`} />
-            <h3 className={`text-xl font-black ${isSushiZen ? "text-white" : "text-slate-900"}`}>Entregas de Hoy ({todayActiveOrders.length})</h3>
+            <Flame className={`w-5 h-5 ${isDarkStyledCards ? "text-amber-400" : "text-orange-600"}`} />
+            <h3 className={`text-xl font-black ${isDarkProfile ? "text-white" : "text-slate-900"}`}>Entregas de Hoy ({todayActiveOrders.length})</h3>
           </div>
           <div className="space-y-3">
             {todayActiveOrders.map(order => (
               <Link href={`/track/${order.id}`} key={order.id} className="block">
                 <div className={`rounded-2xl p-5 shadow-xs hover:shadow-md transition-all relative overflow-hidden group ${
-                  isSushiZen
+                  isChristmasDark
+                    ? "bg-[#0d2019] border border-amber-400/30 text-white shadow-xl shadow-black/40"
+                    : isSushiZen
                     ? "bg-[#121722] border border-amber-500/30 text-white shadow-xl shadow-black/40"
                     : "bg-white border border-orange-200 text-slate-900"
                 }`}>
-                   <div className={`absolute top-0 left-0 w-2.5 h-full ${isSushiZen ? "bg-amber-400" : "bg-orange-500"}`} />
+                   <div className={`absolute top-0 left-0 w-2.5 h-full ${isDarkStyledCards ? "bg-amber-400" : "bg-orange-500"}`} />
                    <div className="flex justify-between items-start mb-2">
                      <div>
-                       <span className={`font-black text-base ${isSushiZen ? "text-white" : "text-slate-900"}`}>Orden #{order.id.slice(-6).toUpperCase()}</span>
-                       <span className={`block text-[11px] font-bold ${isSushiZen ? "text-amber-300" : "text-orange-600"}`}>⚡ Para recibir o retirar hoy</span>
+                       <span className={`font-black text-base ${isDarkStyledCards ? "text-white" : "text-slate-900"}`}>Orden #{order.id.slice(-6).toUpperCase()}</span>
+                       <span className={`block text-[11px] font-bold ${isDarkStyledCards ? "text-amber-300" : "text-orange-600"}`}>⚡ Para recibir o retirar hoy</span>
                      </div>
                      <span className={`text-xs font-black px-2.5 py-1 rounded-xl flex items-center gap-1 ${
-                       isSushiZen
+                       isDarkStyledCards
                          ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
                          : "bg-orange-100 text-orange-800"
                      }`}>
@@ -425,14 +437,14 @@ export default async function ProfilePage() {
                        {order.status === 'IN_PROCESS' ? 'En Cocina' : order.status === 'OUT_FOR_DELIVERY' ? 'En Viaje' : order.status === 'FINISHED' ? 'Listo Retiro' : 'Recibido'}
                      </span>
                    </div>
-                   <p className={`text-xs font-medium line-clamp-1 mt-1 ${isSushiZen ? "text-slate-300" : "text-slate-600"}`}>
+                   <p className={`text-xs font-medium line-clamp-1 mt-1 ${isDarkStyledCards ? "text-slate-300" : "text-slate-600"}`}>
                      {order.items.map(i => `${i.quantity}x ${i.product.name}`).join(", ")}
                    </p>
-                   <div className={`mt-3 pt-2 border-t flex justify-between items-center text-xs ${isSushiZen ? "border-white/10" : "border-slate-100"}`}>
-                     <span className={`${isSushiZen ? "text-slate-400" : "text-slate-500"} font-medium`}>Franja: {order.scheduledTime ? `${order.scheduledTime} hs` : "Horario no informado"}</span>
+                   <div className={`mt-3 pt-2 border-t flex justify-between items-center text-xs ${isDarkStyledCards ? "border-white/10" : "border-slate-100"}`}>
+                     <span className={`${isDarkStyledCards ? "text-slate-300" : "text-slate-500"} font-medium`}>Franja: {order.scheduledTime ? `${order.scheduledTime} hs` : "Horario no informado"}</span>
                      <div className="flex items-center gap-2">
-                       <span className={`font-black text-sm ${isSushiZen ? "text-amber-300" : "text-slate-900"}`}>${order.total.toLocaleString('es-AR')}</span>
-                       <span className={`font-black text-xs group-hover:translate-x-0.5 transition-transform flex items-center ${isSushiZen ? "text-amber-400" : "text-orange-600"}`}>Seguimiento <ChevronRight className="w-3.5 h-3.5" /></span>
+                       <span className={`font-black text-sm ${isDarkStyledCards ? "text-amber-300" : "text-slate-900"}`}>${order.total.toLocaleString('es-AR')}</span>
+                       <span className={`font-black text-xs group-hover:translate-x-0.5 transition-transform flex items-center ${isDarkStyledCards ? "text-amber-400" : "text-orange-600"}`}>Seguimiento <ChevronRight className="w-3.5 h-3.5" /></span>
                      </div>
                    </div>
                 </div>
@@ -446,8 +458,8 @@ export default async function ProfilePage() {
       {futureScheduledOrders.length > 0 && (
         <div className="mb-8 space-y-3">
           <div className="flex items-center gap-2">
-            <CalendarDays className={`w-5 h-5 ${isSushiZen ? "text-rose-400" : "text-purple-600"}`} />
-            <h3 className={`text-xl font-black ${isSushiZen ? "text-white" : "text-slate-900"}`}>Entregas Agendadas ({futureScheduledOrders.length})</h3>
+            <CalendarDays className={`w-5 h-5 ${isDarkStyledCards ? "text-rose-400" : "text-purple-600"}`} />
+            <h3 className={`text-xl font-black ${isDarkProfile ? "text-white" : "text-slate-900"}`}>Entregas Agendadas ({futureScheduledOrders.length})</h3>
           </div>
           <div className="space-y-3">
             {futureScheduledOrders.map(order => {
@@ -455,34 +467,36 @@ export default async function ProfilePage() {
               return (
                 <Link href={`/track/${order.id}`} key={order.id} className="block">
                   <div className={`rounded-2xl p-5 shadow-xs hover:shadow-md transition-all relative overflow-hidden group ${
-                    isSushiZen
+                    isChristmasDark
+                      ? "bg-[#0d2019] border border-rose-400/30 text-white shadow-xl shadow-black/40"
+                      : isSushiZen
                       ? "bg-[#121722] border border-rose-500/30 text-white shadow-xl shadow-black/40"
                       : "bg-white border border-purple-200 text-slate-900"
                   }`}>
-                     <div className={`absolute top-0 left-0 w-2.5 h-full ${isSushiZen ? "bg-rose-500" : "bg-purple-600"}`} />
+                     <div className={`absolute top-0 left-0 w-2.5 h-full ${isDarkStyledCards ? "bg-rose-500" : "bg-purple-600"}`} />
                      <div className="flex justify-between items-start mb-2">
                        <div>
-                         <span className={`font-black text-base ${isSushiZen ? "text-white" : "text-slate-900"}`}>Orden #{order.id.slice(-6).toUpperCase()}</span>
-                         <span className={`block text-xs font-black mt-0.5 ${isSushiZen ? "text-rose-300" : "text-purple-700"}`}>
+                         <span className={`font-black text-base ${isDarkStyledCards ? "text-white" : "text-slate-900"}`}>Orden #{order.id.slice(-6).toUpperCase()}</span>
+                         <span className={`block text-xs font-black mt-0.5 ${isDarkStyledCards ? "text-rose-300" : "text-purple-700"}`}>
                            📅 Programado para el {dateInfo.label}
                          </span>
                        </div>
                        <span className={`text-xs font-black px-2.5 py-1 rounded-xl flex items-center gap-1 ${
-                         isSushiZen
+                         isDarkStyledCards
                            ? "bg-rose-500/20 text-rose-300 border border-rose-500/30"
                            : "bg-purple-100 text-purple-800"
                        }`}>
                          <CalendarDays className="w-3.5 h-3.5" /> Agendado
                        </span>
                      </div>
-                     <p className={`text-xs font-medium line-clamp-1 mt-1 ${isSushiZen ? "text-slate-300" : "text-slate-600"}`}>
+                     <p className={`text-xs font-medium line-clamp-1 mt-1 ${isDarkStyledCards ? "text-slate-300" : "text-slate-600"}`}>
                        {order.items.map(i => `${i.quantity}x ${i.product.name}`).join(", ")}
                      </p>
-                     <div className={`mt-3 pt-2 border-t flex justify-between items-center text-xs ${isSushiZen ? "border-white/10" : "border-slate-100"}`}>
-                       <span className={`${isSushiZen ? "text-slate-400" : "text-slate-500"} font-medium`}>Franja: {order.scheduledTime ? `${order.scheduledTime} hs` : "Horario de entrega"}</span>
+                     <div className={`mt-3 pt-2 border-t flex justify-between items-center text-xs ${isDarkStyledCards ? "border-white/10" : "border-slate-100"}`}>
+                       <span className={`${isDarkStyledCards ? "text-slate-300" : "text-slate-500"} font-medium`}>Franja: {order.scheduledTime ? `${order.scheduledTime} hs` : "Horario de entrega"}</span>
                        <div className="flex items-center gap-2">
-                         <span className={`font-black text-sm ${isSushiZen ? "text-amber-300" : "text-slate-900"}`}>${order.total.toLocaleString('es-AR')}</span>
-                         <span className={`font-black text-xs group-hover:translate-x-0.5 transition-transform flex items-center ${isSushiZen ? "text-rose-400" : "text-purple-600"}`}>Ver detalle <ChevronRight className="w-3.5 h-3.5" /></span>
+                         <span className={`font-black text-sm ${isDarkStyledCards ? "text-amber-300" : "text-slate-900"}`}>${order.total.toLocaleString('es-AR')}</span>
+                         <span className={`font-black text-xs group-hover:translate-x-0.5 transition-transform flex items-center ${isDarkStyledCards ? "text-rose-400" : "text-purple-600"}`}>Ver detalle <ChevronRight className="w-3.5 h-3.5" /></span>
                        </div>
                      </div>
                   </div>
@@ -495,10 +509,12 @@ export default async function ProfilePage() {
 
       {/* 3. SECCIÓN: HISTORIAL DE COMPRAS PASADAS */}
       <div id="order-history" className="scroll-mt-20">
-        <h3 className={`text-xl font-black mb-4 ${isSushiZen ? "text-white" : "text-slate-900"}`}>Historial de Compras</h3>
+        <h3 className={`text-xl font-black mb-4 ${isDarkProfile ? "text-white" : "text-slate-900"}`}>Historial de Compras</h3>
         {pastOrders.length === 0 ? (
            <div className={`text-center p-8 rounded-2xl border text-xs font-medium ${
-             isSushiZen
+             isChristmasDark
+               ? "bg-[#0d2019] border-amber-400/20 text-emerald-100/70"
+               : isSushiZen
                ? "bg-[#121722] border-white/10 text-slate-400"
                : "bg-slate-50 border-slate-200 text-slate-500"
            }`}>Aún no hay compras pasadas.</div>
@@ -506,20 +522,22 @@ export default async function ProfilePage() {
           <div className="space-y-3">
             {pastOrders.map(order => (
               <div key={order.id} className={`rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-2xs border ${
-                isSushiZen
+                isChristmasDark
+                  ? "bg-[#0d2019] border-amber-400/20 text-white"
+                  : isSushiZen
                   ? "bg-[#121722] border-white/10 text-white"
                   : "bg-white border-slate-200 text-slate-900"
               }`}>
                  <div>
-                   <span className={`font-bold block text-sm ${isSushiZen ? "text-white" : "text-slate-800"}`}>
+                   <span className={`font-bold block text-sm ${isDarkStyledCards ? "text-white" : "text-slate-800"}`}>
                      #{order.id.slice(-6).toUpperCase()} 
                      {order.status === "CANCELLED" && <span className="text-rose-400 text-xs ml-2 font-black">(Cancelado)</span>}
                      {order.status === "DELIVERED" && <span className="text-emerald-400 text-xs ml-2 font-black">✓ Entregado</span>}
                    </span>
-                   <span className={`text-xs ${isSushiZen ? "text-slate-400" : "text-slate-500"}`}>{new Date(order.createdAt).toLocaleDateString()}</span>
+                   <span className={`text-xs ${isDarkStyledCards ? "text-slate-300" : "text-slate-500"}`}>{new Date(order.createdAt).toLocaleDateString()}</span>
                  </div>
                  <div className="text-right">
-                   <span className={`font-black block text-sm ${isSushiZen ? "text-amber-300" : "text-slate-900"}`}>${order.total.toLocaleString('es-AR')}</span>
+                   <span className={`font-black block text-sm ${isDarkStyledCards ? "text-amber-300" : "text-slate-900"}`}>${order.total.toLocaleString('es-AR')}</span>
                    {order.earnedPoints > 0 && <span className="text-xs font-black text-amber-400 block">+{order.earnedPoints} pts</span>}
                  </div>
                  <ReorderButton orderId={order.id}/>

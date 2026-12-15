@@ -7,6 +7,7 @@ import { getTenantContext, normalizeHostname } from "@/lib/tenant-context";
 import { createTenantDb } from "@/lib/tenant-db";
 import { AlertTriangle, ShieldAlert } from "lucide-react";
 import { publicConfigSelect } from "@/lib/public-config";
+import { isDarkStoreTheme } from "@/lib/store-themes";
 import type { Metadata } from "next";
 import { buildTenantMetadata } from "@/lib/tenant-branding";
 import { isPlatformHostname } from "@/lib/platform-host";
@@ -84,8 +85,17 @@ export default async function StoreLayout({
   const isArcadeKitchen = theme === "ARCADE_KITCHEN";
   const isSushiZen = theme === "SUSHI_ZEN";
   const isHalloween = theme === "HALLOWEEN";
+  const isNexoNavidad = theme === "NEXO_NAVIDAD";
+  const isNavidadClaro = theme === "NAVIDAD_CLARO";
+  const isNavidadOscuro = theme === "NAVIDAD_OSCURO";
 
-  const themeBgClass = isHalloween
+  const themeBgClass = isNavidadOscuro
+    ? "theme-christmas-dark bg-[#07130f] text-[#faf6ec]"
+    : isNavidadClaro
+    ? "theme-christmas-light bg-[#fbf6ee] text-[#173327]"
+    : isNexoNavidad
+    ? "theme-nexo theme-nexo-navidad bg-[#fcf7ee]"
+    : isHalloween
     ? "bg-[#100b14] text-[#fff2e5]"
     : isSushiZen
     ? "bg-[#0b0e14] text-slate-100"
@@ -183,13 +193,19 @@ export default async function StoreLayout({
       <main className="store-main flex-1 w-full pb-20 sm:pb-0">
         {children}
       </main>
-      <MobilePwaNavigation dark={["URBAN_DARK","HALLOWEEN","SUSHI_ZEN","ARCADE_KITCHEN"].includes(theme)}
+      <MobilePwaNavigation dark={isDarkStoreTheme(theme)}
         activeOrderId={recentOrder?.id}
         activeOrderStatus={recentOrder?.status}
         activeOrderNeedsDelivery={recentOrder?.needsDelivery}/>
       <footer
         className={`store-footer w-full py-6 mt-12 border-t ${
-          isSushiZen
+          isNavidadOscuro
+            ? "bg-[#06100c] text-emerald-100/60 border-amber-400/20"
+            : isNavidadClaro
+            ? "bg-[#f5ede0] text-[#425e51] border-amber-900/15"
+            : isNexoNavidad
+            ? "bg-[#fcf7ee] text-[#365347] border-emerald-900/15"
+            : isSushiZen
             ? "bg-[#080b10] text-slate-500 border-amber-500/15"
             : isComicFood
             ? "bg-[#fff7db] text-[#17121f] border-[#17121f] border-t-[3px]"

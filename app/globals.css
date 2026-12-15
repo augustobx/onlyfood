@@ -3,6 +3,7 @@
 @import "shadcn/tailwind.css";
 @import "./nexo-theme.css";
 @import "./halloween-theme.css";
+@import "./christmas-theme.css";
 @import "./promos.css";
 
 @custom-variant dark (&:is(.dark *));
@@ -233,4 +234,15 @@
   --checkout-selected-bg: color-mix(in srgb, var(--brand-primary) 16%, white);
   --checkout-selected-border: var(--brand-primary);
   --checkout-selected-text: #0f172a;
+}
+[data-store-theme="nexo_navidad"] .checkout-page,
+[data-store-theme="navidad_claro"] .checkout-page {
+  --checkout-selected-bg: #fef2f2;
+  --checkout-selected-border: #b91c1c;
+  --checkout-selected-text: #450a0a;
+}
+[data-store-theme="navidad_oscuro"] .checkout-page {
+  --checkout-selected-bg: #2a1215;
+  --checkout-selected-border: #fbbf24;
+  --checkout-selected-text: #fef3c7;
 }

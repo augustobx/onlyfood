@@ -18,7 +18,9 @@ import { SignatureStorefront } from "@/components/store/SignatureStorefront";
 import { ComicFoodStorefront } from "@/components/store/ComicFoodStorefront";
 import { ArcadeKitchenStorefront } from "@/components/store/ArcadeKitchenStorefront";
 import { SushiStorefront } from "@/components/store/SushiStorefront";
+import { ChristmasStorefront } from "@/components/store/ChristmasStorefront";
 import { StoreNoticeBoard } from "@/components/store/StoreNoticeBoard";
+import { isDarkStoreTheme, isNexoTheme } from "@/lib/store-themes";
 import { motion, AnimatePresence, Variants } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -418,7 +420,8 @@ function ExpandableProductCard({ product, categoryProducts = [], loyaltyEnabled 
 }
 
 export function StorefrontClient({ categories, combos, loggedClient, config, prizes = [], offers = [], loyaltyEnabled = false, rouletteEnabled = false }: { categories: any[], combos: any[], loggedClient?: any, config?: any, prizes?: any[], offers?: StoreOffer[], loyaltyEnabled?: boolean, rouletteEnabled?: boolean }) {
-  const isNexo = config?.storeTheme === "NEXO";
+  const isNexo = isNexoTheme(config?.storeTheme);
+  const isNexoChristmas = config?.storeTheme === "NEXO_NAVIDAD";
   const [openCategoryId, setOpenCategoryId] = useState<string | null>(null);
   const [highlightedProduct, setHighlightedProduct] = useState<{ id: string; token: number }>({ id: "", token: 0 });
   const [searchTerm, setSearchTerm] = useState("");
@@ -520,8 +523,8 @@ export function StorefrontClient({ categories, combos, loggedClient, config, pri
     : [];
 
   const themeVars = {
-    '--brand-primary': config?.primaryColor || '#f97316',
-    '--brand-secondary': config?.secondaryColor || '#9333ea',
+    '--brand-primary': isNexoChristmas ? '#b91c1c' : (config?.primaryColor || '#f97316'),
+    '--brand-secondary': isNexoChristmas ? '#14532d' : (config?.secondaryColor || '#9333ea'),
   } as React.CSSProperties;
 
   const mainBackgroundStyles: React.CSSProperties = {
@@ -569,7 +572,19 @@ export function StorefrontClient({ categories, combos, loggedClient, config, pri
 
   const renderSharedModals = () => (
     <>
-      {(config?.noticeBoardEnabled || (loyaltyEnabled && config?.welcomeBalloonEnabled)) && <nav aria-label="Novedades y beneficios" className="flex flex-wrap justify-center gap-3 border-b bg-white px-4 py-2 text-sm text-slate-800">{config?.noticeBoardEnabled && <button type="button" className="min-h-11 rounded-xl px-3 font-bold underline" onClick={() => setShowNoticeBoard(true)}>Novedades del comercio</button>}{loyaltyEnabled && config?.welcomeBalloonEnabled && <button type="button" className="min-h-11 rounded-xl px-3 font-bold underline" onClick={() => setShowWelcome(true)}>Conocer mis beneficios</button>}</nav>}
+      {(config?.noticeBoardEnabled || (loyaltyEnabled && config?.welcomeBalloonEnabled)) && (
+        <nav
+          aria-label="Novedades y beneficios"
+          className={`flex flex-wrap justify-center gap-3 border-b px-4 py-2 text-sm ${
+            isDarkStoreTheme(config?.storeTheme)
+              ? "border-white/10 bg-black/35 text-slate-100"
+              : "bg-white text-slate-800"
+          }`}
+        >
+          {config?.noticeBoardEnabled && <button type="button" className="min-h-11 rounded-xl px-3 font-bold underline" onClick={() => setShowNoticeBoard(true)}>Novedades del comercio</button>}
+          {loyaltyEnabled && config?.welcomeBalloonEnabled && <button type="button" className="min-h-11 rounded-xl px-3 font-bold underline" onClick={() => setShowWelcome(true)}>Conocer mis beneficios</button>}
+        </nav>
+      )}
       <StoreNoticeBoard open={showNoticeBoard} onClose={handleCloseNoticeBoard} config={config} />
       {/* ═══ MODAL DE BIENVENIDA VIP CLUB & RANKING ═══ */}
       <AnimatePresence>
@@ -821,11 +836,32 @@ export function StorefrontClient({ categories, combos, loggedClient, config, pri
     );
   }
 
+  if (config?.storeTheme === "NAVIDAD_CLARO" || config?.storeTheme === "NAVIDAD_OSCURO") {
+    return (
+      <>
+        <ChristmasStorefront
+          mode={config.storeTheme === "NAVIDAD_OSCURO" ? "dark" : "light"}
+          categories={categories}
+          combos={combos}
+          config={config}
+          loggedClient={loggedClient}
+          currentPoints={currentPoints}
+          onOpenAuth={() => setIsAuthModalOpen(true)}
+          onOpenPointsModal={() => setIsPointsModalOpen(true)}
+          loyaltyEnabled={loyaltyEnabled}
+          offers={offers}
+        />
+        {renderSharedModals()}
+      </>
+    );
+  }
+
   return (
-    <div className={`storefront min-h-screen pb-32 ${isNexo ? "nexo-storefront" : ""}`} style={mainBackgroundStyles}>
+    <div className={`storefront min-h-screen pb-32 ${isNexo ? "nexo-storefront" : ""} ${isNexoChristmas ? "nexo-christmas-storefront" : ""}`} style={mainBackgroundStyles}>
 
       {/* Header Banner (sin cambios) */}
       <div className="store-hero bg-brand-primary pb-12 pt-12 px-4 rounded-b-[40px] shadow-sm mb-[-20px] relative z-0 border-b-4 overflow-hidden" style={{ borderColor: 'rgba(0,0,0,0.05)' }}>
+        {isNexoChristmas && <span className="christmas-snow-layer" aria-hidden="true" />}
         {isNexo && <><span className="nexo-orb nexo-orb-one" /><span className="nexo-orb nexo-orb-two" /></>}
 
         <div className="absolute top-4 right-4 flex flex-col items-end gap-2 z-20">
@@ -853,12 +889,35 @@ export function StorefrontClient({ categories, combos, loggedClient, config, pri
         </div>
 
         <div className="hero-copy max-w-2xl mx-auto flex flex-col items-center text-center mt-2 relative z-10">
-          {isNexo && <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.18em] text-white backdrop-blur"><Gift className="h-3.5 w-3.5" /> Tu proximo favorito esta aca</span>}
-          <h1 className="text-3xl md:text-5xl font-black text-white tracking-tighter mb-2 drop-shadow-md">{isNexo ? <>Comer rico.<br/><span>Sentirse cerca.</span></> : (config?.appName || 'nfood')}</h1>
+          {isNexo && (
+            <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.18em] text-white backdrop-blur">
+              <Gift className="h-3.5 w-3.5" />{" "}
+              {isNexoChristmas ? "Edición Navidad · Tu mesa festiva" : "Tu proximo favorito esta aca"}
+            </span>
+          )}
+          <h1 className="text-3xl md:text-5xl font-black text-white tracking-tighter mb-2 drop-shadow-md">
+            {isNexoChristmas ? (
+              <>Sabores de fiesta.<br /><span>Listos para compartir.</span></>
+            ) : isNexo ? (
+              <>Comer rico.<br /><span>Sentirse cerca.</span></>
+            ) : (
+              config?.appName || 'nfood'
+            )}
+          </h1>
           <p className="text-white opacity-90 font-medium md:text-lg max-w-md drop-shadow-sm">
-            {isNexo ? `Hola ${loggedClient?.name ? loggedClient.name.split(' ')[0] : 'comensal'}, elegi lo que te gusta y nosotros hacemos el resto.` : `Hola ${loggedClient?.name ? loggedClient.name.split(' ')[0] : 'comensal'}, ¿qué vas a pedir hoy?`}
+            {isNexoChristmas
+              ? `Felices fiestas ${loggedClient?.name ? loggedClient.name.split(' ')[0] : 'comensal'}, elegí tus favoritos para celebrar.`
+              : isNexo
+              ? `Hola ${loggedClient?.name ? loggedClient.name.split(' ')[0] : 'comensal'}, elegi lo que te gusta y nosotros hacemos el resto.`
+              : `Hola ${loggedClient?.name ? loggedClient.name.split(' ')[0] : 'comensal'}, ¿qué vas a pedir hoy?`}
           </p>
-          {isNexo && <div className="mt-6 flex flex-wrap justify-center gap-2 text-xs font-bold text-white/90"><span className="rounded-full bg-white/10 px-3 py-2 backdrop-blur">Preparado al momento</span><span className="rounded-full bg-white/10 px-3 py-2 backdrop-blur">Pedido simple</span><span className="rounded-full bg-white/10 px-3 py-2 backdrop-blur">Beneficios por volver</span></div>}
+          {isNexo && (
+            <div className="mt-6 flex flex-wrap justify-center gap-2 text-xs font-bold text-white/90">
+              <span className="rounded-full bg-white/10 px-3 py-2 backdrop-blur">{isNexoChristmas ? "Recién preparado" : "Preparado al momento"}</span>
+              <span className="rounded-full bg-white/10 px-3 py-2 backdrop-blur">{isNexoChristmas ? "Ideal para brindar" : "Pedido simple"}</span>
+              <span className="rounded-full bg-white/10 px-3 py-2 backdrop-blur">{isNexoChristmas ? "Regalos & Puntos" : "Beneficios por volver"}</span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -894,8 +953,8 @@ export function StorefrontClient({ categories, combos, loggedClient, config, pri
 
         {isNexo && searchTerm.length <= 2 && (
           <div className="nexo-category-rail -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-            {combos.length > 0 && <button onClick={() => { setOpenCategoryId('combos'); document.getElementById('category-combos')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} className="shrink-0 rounded-full bg-slate-950 px-4 py-2 text-xs font-extrabold text-white">Promos</button>}
-            {categories.filter(c => c.products?.length > 0).map(category => <button key={category.id} onClick={() => { setOpenCategoryId(category.id); document.getElementById(`category-${category.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} className="shrink-0 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-extrabold text-slate-700 shadow-sm">{category.name}</button>)}
+            {combos.length > 0 && <button onClick={() => { setOpenCategoryId('combos'); document.getElementById('category-combos')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} className={`shrink-0 rounded-full px-4 py-2 text-xs font-extrabold ${isNexoChristmas ? "bg-[#0f2e24] text-amber-200 border border-amber-400/35" : "bg-slate-950 text-white"}`}>{isNexoChristmas ? "🎁 Promos" : "Promos"}</button>}
+            {categories.filter(c => c.products?.length > 0).map(category => <button key={category.id} onClick={() => { setOpenCategoryId(category.id); document.getElementById(`category-${category.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} className={`shrink-0 rounded-full border bg-white px-4 py-2 text-xs font-extrabold shadow-sm ${isNexoChristmas ? "border-emerald-900/15 text-[#0f2920] hover:border-red-700/40" : "border-slate-200 text-slate-700"}`}>{category.name}</button>)}
           </div>
         )}
 

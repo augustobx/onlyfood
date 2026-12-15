@@ -27,6 +27,55 @@ function useStoreConfig() {
 // Theme palettes
 function getThemeClasses(theme: string) {
   switch (theme) {
+    case "NAVIDAD_OSCURO":
+      return {
+        page: "bg-[#07130f] text-[#faf6ec] font-sans",
+        card: "bg-[#0d2019] border border-amber-400/25 shadow-xl shadow-black/40",
+        cardHover: "hover:border-amber-300/45 hover:bg-[#10271f]",
+        heading: "text-[#faf6ec] tracking-tight",
+        subtext: "text-emerald-100/70",
+        mutedText: "text-emerald-200/50",
+        accent: "text-amber-300",
+        accentBg: "bg-gradient-to-r from-red-700 to-amber-600 shadow-lg shadow-red-950/50",
+        accentBgHover: "hover:brightness-110",
+        summary: "bg-[#0d2019] border border-amber-400/25 shadow-2xl shadow-black/60",
+        backBtn: "bg-[#0f261d] border border-amber-400/25 text-amber-100 hover:bg-white/10 hover:text-white",
+        qtyBg: "bg-[#07130f] border border-amber-400/20",
+        qtyBtn: "text-amber-100 hover:text-white hover:bg-white/10",
+        removeBg: "text-rose-400 hover:text-rose-300 hover:bg-rose-500/10",
+        imgBg: "bg-[#07130f]",
+        divider: "border-white/[0.08]",
+        notesBg: "bg-[#07130f] border border-amber-400/20 text-[#faf6ec] placeholder:text-emerald-200/45",
+        tag: { green: "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30", red: "bg-rose-500/20 text-rose-300 border border-rose-500/30", purple: "bg-amber-500/20 text-amber-200 border border-amber-400/30" },
+        emptyBg: "bg-red-700/15 border border-amber-400/25",
+        emptyIcon: "text-amber-300",
+        trustText: "text-emerald-200/55",
+      };
+    case "NAVIDAD_CLARO":
+    case "NEXO_NAVIDAD":
+      return {
+        page: "bg-[#fbf6ee] text-[#173327]",
+        card: "bg-white border-emerald-900/12",
+        cardHover: "hover:shadow-md hover:border-red-700/30",
+        heading: "text-[#143326]",
+        subtext: "text-[#587467]",
+        mutedText: "text-[#7a9085]",
+        accent: "text-red-700",
+        accentBg: "bg-gradient-to-r from-[#14532d] to-[#b91c1c]",
+        accentBgHover: "hover:brightness-110",
+        summary: "bg-[#fffaf2] border-amber-700/20",
+        backBtn: "bg-white border-emerald-900/15 text-[#173327] hover:bg-emerald-50",
+        qtyBg: "bg-[#fbf6ee] border-emerald-900/15",
+        qtyBtn: "text-[#173327] hover:bg-white",
+        removeBg: "text-red-700 hover:text-red-800 hover:bg-red-50",
+        imgBg: "bg-[#f5ede0]",
+        divider: "border-emerald-900/10",
+        notesBg: "bg-[#fbf6ee] border-emerald-900/15",
+        tag: { green: "bg-emerald-50 text-emerald-800 border border-emerald-200", red: "bg-red-50 text-red-700 border border-red-200", purple: "bg-amber-50 text-amber-900 border border-amber-200" },
+        emptyBg: "bg-red-100",
+        emptyIcon: "text-red-700",
+        trustText: "text-[#587467]",
+      };
     case "SUSHI_ZEN":
       return {
         page: "bg-[#0b0e14] text-slate-100 font-sans",

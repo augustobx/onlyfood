@@ -47,6 +47,63 @@ interface TrackOrderClientProps {
 
 function getThemeStyles(theme: string) {
   switch (theme) {
+    case "NAVIDAD_OSCURO":
+      return {
+        page: "bg-[#07130f] text-[#faf6ec] font-sans min-h-[100dvh]",
+        header: "bg-[#07130f]/92 backdrop-blur-xl border-b border-amber-400/20 text-white",
+        backBtn: "bg-[#0d2019] border border-amber-400/25 text-amber-100 hover:bg-white/10 hover:text-white",
+        card: "bg-[#0d2019] border border-amber-400/25 text-white shadow-2xl shadow-black/60",
+        cardInner: "bg-[#07130f] border border-amber-400/20",
+        heading: "text-[#faf6ec] tracking-tight",
+        subtext: "text-emerald-100/70",
+        mutedText: "text-emerald-200/50",
+        accent: "text-amber-300",
+        accentBg: "bg-gradient-to-r from-red-700 to-amber-600 hover:brightness-110 text-white shadow-lg shadow-red-950/50",
+        secondaryBtn: "bg-[#0f261d] border border-amber-400/25 text-amber-100 hover:bg-white/10",
+        badgeActive: "bg-amber-500/20 border border-amber-400/40 text-amber-200 font-bold",
+        badgePending: "bg-white/5 border border-white/10 text-emerald-200/60",
+        stepCompleted: "bg-gradient-to-br from-[#14532d] to-amber-600 text-white shadow-[0_0_20px_rgba(245,158,11,0.35)] ring-2 ring-amber-400/40",
+        stepCurrent: "bg-gradient-to-r from-red-700 to-amber-500 text-white shadow-[0_0_25px_rgba(220,38,38,0.45)] ring-4 ring-red-600/30 scale-105",
+        stepPending: "bg-[#07130f] text-emerald-200/45 border border-amber-400/20",
+        stepLine: "bg-white/10",
+        stepLineFilled: "bg-gradient-to-r from-red-600 to-amber-500",
+        divider: "border-white/10",
+        totalText: "text-amber-300 font-black",
+        tagGreen: "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30",
+        tagOrange: "bg-amber-500/20 text-amber-200 border border-amber-400/30",
+        tagPurple: "bg-rose-500/20 text-rose-200 border border-rose-500/30",
+        messengerCard: "bg-[#12261e] border-amber-400/30 text-white",
+        messengerBadge: "bg-amber-500/20 text-amber-200",
+      };
+    case "NAVIDAD_CLARO":
+    case "NEXO_NAVIDAD":
+      return {
+        page: "bg-[#fbf6ee] text-[#173327] font-sans min-h-[100dvh]",
+        header: "bg-[#fbf6ee]/94 backdrop-blur-xl border-b border-amber-900/15 text-[#173327]",
+        backBtn: "bg-white border-emerald-900/15 text-[#173327] hover:bg-emerald-50",
+        card: "bg-white border border-emerald-900/15 text-[#173327] shadow-md",
+        cardInner: "bg-[#fbf6ee] border border-emerald-900/10",
+        heading: "text-[#143326]",
+        subtext: "text-[#587467]",
+        mutedText: "text-[#7a9085]",
+        accent: "text-red-700",
+        accentBg: "bg-gradient-to-r from-[#14532d] to-[#b91c1c] hover:brightness-110 text-white shadow-md",
+        secondaryBtn: "bg-white border border-emerald-900/15 text-[#173327] hover:bg-emerald-50",
+        badgeActive: "bg-red-100 text-red-800 font-bold",
+        badgePending: "bg-[#f5ede0] text-[#587467]",
+        stepCompleted: "bg-[#14532d] text-amber-100 shadow-md",
+        stepCurrent: "bg-red-700 text-white shadow-lg ring-4 ring-red-200 scale-105",
+        stepPending: "bg-[#fbf6ee] text-[#7a9085] border border-emerald-900/15",
+        stepLine: "bg-emerald-900/15",
+        stepLineFilled: "bg-gradient-to-r from-[#14532d] to-[#b91c1c]",
+        divider: "border-emerald-900/10",
+        totalText: "text-red-700 font-black",
+        tagGreen: "bg-emerald-50 text-emerald-800 border border-emerald-200",
+        tagOrange: "bg-red-50 text-red-700 border border-red-200",
+        tagPurple: "bg-amber-50 text-amber-900 border border-amber-200",
+        messengerCard: "bg-[#fffaf2] border-amber-700/25 text-[#173327]",
+        messengerBadge: "bg-red-100 text-red-800",
+      };
     case "SUSHI_ZEN":
       return {
         page: "bg-[#0b0e14] text-slate-100 font-sans min-h-[100dvh]",

@@ -907,6 +907,75 @@ export function SettingsForm({
                 <Label className="text-base font-black text-slate-900">Diseño y Tema Visual de la PWA</Label>
                 <p className="text-xs text-muted-foreground">Elegí el concepto visual para la tienda online de tus clientes. Podés alternar libremente en cualquier momento.</p>
                 <div className="grid gap-3.5 sm:grid-cols-2">
+                  {/* Temporada especial: Nexo Navideño */}
+                  <button
+                    type="button"
+                    onClick={() => updateField("storeTheme", "NEXO_NAVIDAD")}
+                    aria-pressed={cfg.storeTheme === "NEXO_NAVIDAD"}
+                    className={`relative overflow-hidden rounded-3xl border-2 p-4 text-left transition-all ${
+                      cfg.storeTheme === "NEXO_NAVIDAD"
+                        ? "border-amber-500 bg-gradient-to-br from-[#0f2e24] via-[#153e30] to-[#7f1d1d] text-white ring-2 ring-amber-400/50 shadow-xl shadow-emerald-950/25"
+                        : "border-emerald-900/25 bg-[#fbf7ee] text-slate-900 hover:border-red-600/50"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-2 gap-2">
+                      <span className="text-xs font-black px-2.5 py-0.5 rounded-lg bg-red-700 text-amber-100 uppercase tracking-wider">
+                        🎄 Nexo Navidad
+                      </span>
+                      {cfg.storeTheme === "NEXO_NAVIDAD" && <span className="text-xs font-black text-amber-200">ACTIVO ✓</span>}
+                    </div>
+                    <span className="block text-base font-black">Nexo Clásico Navideño</span>
+                    <span className={`mt-1 block text-xs leading-relaxed ${cfg.storeTheme === "NEXO_NAVIDAD" ? "text-amber-50/90" : "text-slate-600"}`}>
+                      El clásico diseño Nexo con acordeón y lista tradicional, vestido con verde pino, rojo festivo y detalles dorados.
+                    </span>
+                  </button>
+
+                  {/* Temporada especial: Navidad 100% Oscuro */}
+                  <button
+                    type="button"
+                    onClick={() => updateField("storeTheme", "NAVIDAD_OSCURO")}
+                    aria-pressed={cfg.storeTheme === "NAVIDAD_OSCURO"}
+                    className={`relative overflow-hidden rounded-3xl border-2 p-4 text-left transition-all ${
+                      cfg.storeTheme === "NAVIDAD_OSCURO"
+                        ? "border-amber-400 bg-[#07130f] text-[#faf5e8] ring-2 ring-amber-400/40 shadow-xl shadow-emerald-950/40"
+                        : "border-emerald-900/60 bg-[#0c1d17] text-slate-100 hover:border-amber-400"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-2 gap-2">
+                      <span className="text-xs font-black px-2.5 py-0.5 rounded-lg bg-gradient-to-r from-red-700 to-amber-600 text-white uppercase tracking-wider">
+                        ✨ Navidad · Oscuro
+                      </span>
+                      {cfg.storeTheme === "NAVIDAD_OSCURO" && <span className="text-xs font-black text-amber-300">ACTIVO ✓</span>}
+                    </div>
+                    <span className="block text-base font-black">Noche de Navidad (100% Nuevo)</span>
+                    <span className="mt-1 block text-xs text-emerald-100/80 leading-relaxed">
+                      Modo oscuro gala invernal en verde noche, dorado champagne y carmesí. Grilla moderna, nieve sutil y modal personalizado.
+                    </span>
+                  </button>
+
+                  {/* Temporada especial: Navidad 100% Claro */}
+                  <button
+                    type="button"
+                    onClick={() => updateField("storeTheme", "NAVIDAD_CLARO")}
+                    aria-pressed={cfg.storeTheme === "NAVIDAD_CLARO"}
+                    className={`relative overflow-hidden rounded-3xl border-2 p-4 text-left transition-all ${
+                      cfg.storeTheme === "NAVIDAD_CLARO"
+                        ? "border-red-700 bg-[#fbf6ee] text-[#173327] ring-2 ring-amber-500/40 shadow-xl"
+                        : "border-amber-800/25 bg-[#fdfaf4] text-slate-900 hover:border-red-600"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-2 gap-2">
+                      <span className="text-xs font-black px-2.5 py-0.5 rounded-lg bg-[#14532d] text-amber-100 uppercase tracking-wider">
+                        ❄️ Navidad · Claro
+                      </span>
+                      {cfg.storeTheme === "NAVIDAD_CLARO" && <span className="text-xs font-black text-red-700">ACTIVO ✓</span>}
+                    </div>
+                    <span className="block text-base font-black">Villa Navideña (100% Nuevo)</span>
+                    <span className="mt-1 block text-xs text-slate-600 leading-relaxed">
+                      Versión clara luminosa en crema invernal, rojo berry y verde pino. Ideal para cafeterías, panaderías, viandas y menú festivo.
+                    </span>
+                  </button>
+
                   <button
                     type="button"
                     onClick={() => updateField("storeTheme", "HALLOWEEN")}

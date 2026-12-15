@@ -11,6 +11,7 @@ import { transferSettingsValid } from "@/lib/transfer-payment";
 import { sendOrderPush } from "@/lib/push-notifications";
 import { dispatchWhatsAppNotification } from "@/lib/whatsapp-notifications";
 import { hasTenantFeature, requireTenantFeature } from "@/lib/features";
+import { STORE_THEME_IDS } from "@/lib/store-themes";
 
 const idSchema = z.string().min(1).max(100);
 const optionalAssetUrl = z.union([z.literal(""), z.string().url().max(2048), z.string().regex(/^\/(?!\/)[^\s]{1,2047}$/)]).nullable().optional();
@@ -19,7 +20,7 @@ const configSchema = z.object({
   isStoreOpen: z.boolean(), requireLoginForCheckout: z.boolean().default(false), closedMessage: z.string().trim().min(1).max(500),
   pickupAddress: z.string().trim().max(250).default(""),
   primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/), secondaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/),
-  storeTheme: z.enum(["ORIGINAL", "NEXO", "URBAN_DARK", "FAST_NEO", "CLEAN_BOUTIQUE", "FRESH_MARKET", "RETRO_DINER", "COMIC_FOOD_POP", "ARCADE_KITCHEN", "SUSHI_ZEN", "HALLOWEEN"]),
+  storeTheme: z.enum(STORE_THEME_IDS),
   splashEnabled: z.boolean(), splashDuration: z.number().int().min(0).max(30),
   splashType: z.enum(["IMAGE", "VIDEO"]),
   welcomeBalloonEnabled: z.boolean(), welcomeBalloonText: z.string().max(500), welcomeBalloonDuration: z.number().int().min(0).max(60),

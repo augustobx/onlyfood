@@ -1,0 +1,292 @@
+/* Temas navideños de tienda (NEXO_NAVIDAD, NAVIDAD_CLARO, NAVIDAD_OSCURO).
+ * Scoped por data-store-theme / clases de tema para no afectar otros estilos.
+ */
+
+@keyframes christmas-snow-fall {
+  0% {
+    transform: translate3d(0, -12%, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.72;
+  }
+  88% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(14px, 110%, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes christmas-lights-shimmer {
+  0%, 100% {
+    opacity: 0.68;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.christmas-snow-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.christmas-snow-layer::before,
+.christmas-snow-layer::after {
+  content: "";
+  position: absolute;
+  inset: -40% 0 0;
+  background-repeat: repeat;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.christmas-snow-layer::before {
+  background-image:
+    radial-gradient(2.2px 2.2px at 18px 24px, rgba(255, 255, 255, 0.85) 60%, transparent 100%),
+    radial-gradient(1.8px 1.8px at 84px 68px, rgba(254, 240, 138, 0.65) 60%, transparent 100%),
+    radial-gradient(2px 2px at 142px 32px, rgba(255, 255, 255, 0.7) 60%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 210px 92px, rgba(255, 255, 255, 0.65) 60%, transparent 100%);
+  background-size: 240px 140px;
+  animation: christmas-snow-fall 13s linear infinite;
+}
+
+.christmas-snow-layer::after {
+  background-image:
+    radial-gradient(1.6px 1.6px at 42px 54px, rgba(255, 255, 255, 0.6) 60%, transparent 100%),
+    radial-gradient(2.4px 2.4px at 128px 18px, rgba(255, 255, 255, 0.72) 60%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 195px 76px, rgba(254, 243, 199, 0.55) 60%, transparent 100%);
+  background-size: 220px 160px;
+  animation: christmas-snow-fall 19s linear infinite;
+  animation-delay: -7s;
+}
+
+.christmas-snow-soft::before {
+  background-image:
+    radial-gradient(2.4px 2.4px at 22px 28px, rgba(255, 255, 255, 0.95) 65%, transparent 100%),
+    radial-gradient(2px 2px at 96px 74px, rgba(217, 119, 6, 0.25) 65%, transparent 100%),
+    radial-gradient(2.2px 2.2px at 166px 34px, rgba(255, 255, 255, 0.9) 65%, transparent 100%);
+}
+
+.christmas-snow-soft::after {
+  background-image:
+    radial-gradient(1.8px 1.8px at 56px 52px, rgba(255, 255, 255, 0.85) 65%, transparent 100%),
+    radial-gradient(2.4px 2.4px at 144px 18px, rgba(185, 28, 28, 0.16) 65%, transparent 100%);
+}
+
+.christmas-lights-strip {
+  height: 4px;
+  width: 100%;
+  background-image: repeating-linear-gradient(
+    90deg,
+    #dc2626 0 18px,
+    #fbbf24 18px 36px,
+    #16a34a 36px 54px,
+    #fde68a 54px 72px
+  );
+  animation: christmas-lights-shimmer 2.8s ease-in-out infinite;
+}
+
+/* ══════════════════════════════════════════════════════════════
+ * 1. NEXO CLÁSICO NAVIDEÑO (NEXO_NAVIDAD)
+ * ══════════════════════════════════════════════════════════════ */
+[data-store-theme="nexo_navidad"],
+.theme-nexo-navidad {
+  --brand-primary: #b91c1c;
+  --brand-secondary: #14532d;
+  --nexo-ink: #0f2920;
+  --nexo-paper: #fcf7ee;
+  --nexo-soft: #f5ede0;
+  --nexo-line: rgba(20, 83, 45, 0.12);
+  background:
+    radial-gradient(circle at 0 0, rgba(185, 28, 28, 0.09), transparent 28rem),
+    radial-gradient(circle at 100% 22%, rgba(20, 83, 45, 0.09), transparent 26rem),
+    radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.08), transparent 34rem),
+    var(--nexo-paper);
+  color: var(--nexo-ink);
+}
+
+.theme-nexo-navidad .nexo-nav {
+  border-bottom: 1px solid rgba(180, 83, 9, 0.18);
+  background: rgba(252, 247, 238, 0.9);
+  box-shadow: 0 8px 30px rgba(15, 41, 32, 0.06);
+}
+
+.theme-nexo-navidad .store-hero {
+  background:
+    radial-gradient(circle at 82% 20%, rgba(253, 230, 138, 0.22), transparent 36%),
+    linear-gradient(128deg, #0b2b20 0%, #144935 46%, #8f1d24 100%) !important;
+  box-shadow: 0 32px 80px rgba(15, 41, 32, 0.28);
+  border: 1px solid rgba(253, 230, 138, 0.24) !important;
+}
+
+.theme-nexo-navidad .store-hero .hero-copy h1 span {
+  color: #fde68a;
+}
+
+.theme-nexo-navidad .nexo-orb-one {
+  background: rgba(253, 230, 138, 0.14);
+}
+
+.theme-nexo-navidad .nexo-orb-two {
+  background: rgba(220, 38, 38, 0.22);
+}
+
+.theme-nexo-navidad .store-search {
+  border-color: rgba(180, 83, 9, 0.22);
+  box-shadow: 0 18px 50px rgba(15, 41, 32, 0.11);
+}
+
+.theme-nexo-navidad .store-category {
+  border-color: rgba(20, 83, 45, 0.12) !important;
+  background: rgba(255, 253, 248, 0.94);
+}
+
+.theme-nexo-navidad .store-category > button h2 {
+  color: #102a21;
+}
+
+.theme-nexo-navidad .nexo-combo-category {
+  border-color: rgba(217, 119, 6, 0.35) !important;
+  box-shadow: 0 14px 45px rgba(15, 41, 32, 0.06), 0 0 0 1px rgba(217, 119, 6, 0.14);
+}
+
+.theme-nexo-navidad .nexo-featured-dot {
+  background: #d97706;
+  box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.45);
+}
+
+.theme-nexo-navidad .store-category > div > div > div:hover,
+.theme-nexo-navidad .product-card-expanded {
+  background: #fff9ee;
+}
+
+.theme-nexo-navidad .nexo-featured-product {
+  background-image: linear-gradient(90deg, rgba(20, 83, 45, 0.05), white 34%, rgba(185, 28, 28, 0.05));
+}
+
+.theme-nexo-navidad .nexo-product-offer {
+  box-shadow: inset 0.22rem 0 0 #b91c1c;
+}
+
+.theme-nexo-navidad .nexo-offer-callout {
+  border-color: rgba(185, 28, 28, 0.3);
+  color: #991b1b;
+  background: #fef2f2;
+}
+
+.theme-nexo-navidad .store-cart-bar a > button,
+.theme-nexo-navidad .store-main button[class*="bg-orange"],
+.theme-nexo-navidad .store-main a button[class*="bg-orange"] {
+  background: linear-gradient(135deg, #0f2e24, #14532d) !important;
+  border: 1px solid rgba(253, 230, 138, 0.35);
+  box-shadow: 0 16px 36px rgba(15, 46, 36, 0.28) !important;
+}
+
+.theme-nexo-navidad .cart-summary {
+  background: linear-gradient(145deg, #0f2e24, #173f31);
+  border-color: rgba(253, 230, 138, 0.25);
+}
+
+.theme-nexo-navidad .points-card {
+  background: linear-gradient(135deg, #0f2e24, #7f1d1d) !important;
+  box-shadow: 0 26px 60px rgba(127, 29, 29, 0.22);
+}
+
+.theme-nexo-navidad .nexo-kicker {
+  color: #991b1b;
+}
+
+/* ══════════════════════════════════════════════════════════════
+ * 2. NAVIDAD OSCURO & CLARO (NAVIDAD_OSCURO / NAVIDAD_CLARO)
+ * ══════════════════════════════════════════════════════════════ */
+[data-store-theme="navidad_oscuro"] {
+  --xmas-bg: #07130f;
+  --xmas-surface: #0d2019;
+  --xmas-gold: #fbbf24;
+  --xmas-crimson: #dc2626;
+  color-scheme: dark;
+  background: var(--xmas-bg);
+}
+
+[data-store-theme="navidad_claro"] {
+  --xmas-bg: #fbf6ee;
+  --xmas-surface: #fffdf9;
+  --xmas-pine: #14532d;
+  --xmas-crimson: #b91c1c;
+  --xmas-gold: #b45309;
+  color-scheme: light;
+  background: var(--xmas-bg);
+}
+
+[data-store-theme="navidad_oscuro"] :is(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid #fbbf24;
+  outline-offset: 2px;
+}
+
+[data-store-theme="navidad_claro"] :is(a, button, input, select, textarea):focus-visible,
+[data-store-theme="nexo_navidad"] :is(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid #b91c1c;
+  outline-offset: 2px;
+}
+
+/* Contrast protection for light surfaces nested inside Navidad Oscuro */
+[data-store-theme="navidad_oscuro"] .bg-white,
+[data-store-theme="navidad_oscuro"] .bg-slate-50,
+[data-store-theme="navidad_oscuro"] .bg-slate-100 {
+  color: #0f172a;
+}
+
+[data-store-theme="navidad_oscuro"] .bg-white input:not([class*="text-white"]),
+[data-store-theme="navidad_oscuro"] input.bg-white,
+[data-store-theme="navidad_oscuro"] textarea.bg-white {
+  color: #0f172a !important;
+}
+
+/* Mobile PWA Bottom Navigation overrides for Christmas themes */
+[data-store-theme="navidad_oscuro"] .onlyfood-mobile-navigation {
+  border-top-color: rgba(251, 191, 36, 0.22);
+  background: rgba(7, 19, 15, 0.96);
+  color: #cbd5e1;
+}
+
+[data-store-theme="navidad_oscuro"] .onlyfood-mobile-navigation a.text-orange-500,
+[data-store-theme="navidad_oscuro"] .onlyfood-mobile-navigation [aria-current="page"] {
+  color: #fbbf24 !important;
+}
+
+[data-store-theme="navidad_oscuro"] .onlyfood-mobile-navigation a span.bg-orange-600 {
+  background-color: #dc2626 !important;
+}
+
+[data-store-theme="navidad_claro"] .onlyfood-mobile-navigation,
+[data-store-theme="nexo_navidad"] .onlyfood-mobile-navigation {
+  border-top-color: rgba(20, 83, 45, 0.16);
+  background: rgba(252, 247, 238, 0.96);
+  color: #365347;
+}
+
+[data-store-theme="navidad_claro"] .onlyfood-mobile-navigation a.text-orange-500,
+[data-store-theme="navidad_claro"] .onlyfood-mobile-navigation [aria-current="page"],
+[data-store-theme="nexo_navidad"] .onlyfood-mobile-navigation a.text-orange-500,
+[data-store-theme="nexo_navidad"] .onlyfood-mobile-navigation [aria-current="page"] {
+  color: #b91c1c !important;
+}
+
+[data-store-theme="navidad_claro"] .onlyfood-mobile-navigation a span.bg-orange-600,
+[data-store-theme="nexo_navidad"] .onlyfood-mobile-navigation a span.bg-orange-600 {
+  background-color: #14532d !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-snow-layer::before,
+  .christmas-snow-layer::after,
+  .christmas-lights-strip {
+    animation: none !important;
+  }
+}

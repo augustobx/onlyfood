@@ -46,7 +46,9 @@ export function AuthModal({
   const theme = (themeProp || detectedTheme || "ORIGINAL").toUpperCase();
 
   const isSushi = theme === "SUSHI_ZEN";
-  const isDark = theme === "URBAN_DARK" || theme === "ARCADE_KITCHEN" || isSushi;
+  const isChristmasDark = theme === "NAVIDAD_OSCURO";
+  const isChristmasLight = theme === "NAVIDAD_CLARO" || theme === "NEXO_NAVIDAD";
+  const isDark = theme === "URBAN_DARK" || theme === "ARCADE_KITCHEN" || isSushi || isChristmasDark;
 
   const handleAction = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -143,7 +145,11 @@ export function AuthModal({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 10 }}
         className={`w-full max-w-sm max-h-[90vh] overflow-y-auto rounded-3xl p-6 shadow-2xl relative transition-all ${
-          isSushi
+          isChristmasDark
+            ? "bg-[#0b1d16] border border-amber-400/35 text-[#faf6ec] shadow-black/80"
+            : isChristmasLight
+            ? "bg-[#fdf9f2] border border-amber-700/25 text-[#173327] shadow-xl"
+            : isSushi
             ? "bg-[#121722] border border-amber-500/35 text-slate-100 shadow-black/80"
             : isDark
             ? "bg-[#11141c] border border-slate-800 text-white shadow-black/80"
@@ -173,7 +179,7 @@ export function AuthModal({
         </button>
 
         {/* TOP TABS: LOGIN | REGISTER */}
-        {mode !== "SETUP" && <div className="flex rounded-2xl p-1 bg-slate-100 dark:bg-slate-800/80 mb-5 relative z-10 border border-slate-200/60 dark:border-white/10">
+        {mode !== "SETUP" && <div className={`flex rounded-2xl p-1 mb-5 relative z-10 border ${isChristmasDark ? "bg-[#07130f] border-amber-400/20" : isDark ? "bg-slate-900 border-white/10" : "bg-slate-100 border-slate-200/60"}`}>
           <button
             type="button"
             onClick={() => {
@@ -182,8 +188,8 @@ export function AuthModal({
             }}
             className={`flex-1 py-2 text-xs font-black rounded-xl transition-all ${
               mode === "LOGIN"
-                ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
-                : "text-slate-500 hover:text-slate-900 dark:hover:text-white"
+                ? isDark ? "bg-[#142d23] text-white shadow-xs" : "bg-white text-slate-900 shadow-xs"
+                : isDark ? "text-slate-400 hover:text-white" : "text-slate-500 hover:text-slate-900"
             }`}
           >
             Iniciar Sesión
@@ -196,8 +202,8 @@ export function AuthModal({
             }}
             className={`flex-1 py-2 text-xs font-black rounded-xl transition-all ${
               mode === "REGISTER"
-                ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
-                : "text-slate-500 hover:text-slate-900 dark:hover:text-white"
+                ? isDark ? "bg-[#142d23] text-white shadow-xs" : "bg-white text-slate-900 shadow-xs"
+                : isDark ? "text-slate-400 hover:text-white" : "text-slate-500 hover:text-slate-900"
             }`}
           >
             Crear Cuenta
@@ -331,7 +337,11 @@ export function AuthModal({
                   disabled={isLoading}
                   type="submit"
                   className={`w-full h-12 rounded-2xl font-black text-sm text-white shadow-md group ${
-                    isSushi
+                    isChristmasDark
+                      ? "bg-gradient-to-r from-red-700 to-amber-600 hover:brightness-110 shadow-red-950/50"
+                      : isChristmasLight
+                      ? "bg-gradient-to-r from-[#14532d] to-[#b91c1c] hover:brightness-110 shadow-emerald-950/20"
+                      : isSushi
                       ? "bg-gradient-to-r from-rose-600 to-amber-600 hover:brightness-110 shadow-rose-950/50"
                       : "bg-orange-500 hover:bg-orange-600 shadow-orange-500/30"
                   }`}

@@ -140,9 +140,13 @@ export function PushPrompt({ orderId, clientId, trackingToken, theme = "ORIGINAL
   const isUrbanDark = theme === "URBAN_DARK";
   const isCleanBoutique = theme === "CLEAN_BOUTIQUE";
   const isFastNeo = theme === "FAST_NEO";
+  const isChristmasDark = theme === "NAVIDAD_OSCURO";
+  const isChristmasLight = theme === "NAVIDAD_CLARO" || theme === "NEXO_NAVIDAD";
 
   if (isSubscribed) {
-    const successClass = isUrbanDark
+    const successClass = isChristmasDark
+      ? "bg-emerald-500/15 text-emerald-200 border-emerald-400/35"
+      : isUrbanDark
       ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
       : isCleanBoutique
       ? "bg-emerald-50 text-emerald-900 border-emerald-200"
@@ -156,7 +160,11 @@ export function PushPrompt({ orderId, clientId, trackingToken, theme = "ORIGINAL
     );
   }
 
-  const containerClass = isUrbanDark
+  const containerClass = isChristmasDark
+    ? "bg-[#0d2019] border-amber-400/25 text-[#faf6ec] shadow-xl"
+    : isChristmasLight
+    ? "bg-white border-emerald-900/15 text-[#173327] shadow-sm"
+    : isUrbanDark
     ? "bg-white/[0.04] border-white/[0.08] text-white shadow-xl"
     : isCleanBoutique
     ? "bg-white border-stone-300/60 text-stone-900 shadow-sm"
@@ -164,13 +172,21 @@ export function PushPrompt({ orderId, clientId, trackingToken, theme = "ORIGINAL
     ? "bg-white border-slate-200/90 text-slate-900 shadow-sm"
     : "bg-white border-slate-200 text-slate-950 shadow-md";
 
-  const bellClass = isUrbanDark
+  const bellClass = isChristmasDark
+    ? "bg-red-700/25 text-amber-300 border border-amber-400/35"
+    : isChristmasLight
+    ? "bg-red-100 text-red-700"
+    : isUrbanDark
     ? "bg-orange-500/20 text-orange-400 border border-orange-500/30"
     : isCleanBoutique
     ? "bg-stone-100 text-stone-800"
     : "bg-orange-100 text-orange-600";
 
-  const btnClass = isUrbanDark
+  const btnClass = isChristmasDark
+    ? "bg-gradient-to-r from-red-700 to-amber-600 hover:brightness-110 text-white shadow-lg shadow-red-950/40"
+    : isChristmasLight
+    ? "bg-gradient-to-r from-[#14532d] to-[#b91c1c] hover:brightness-110 text-white shadow-md"
+    : isUrbanDark
     ? "bg-orange-600 hover:bg-orange-500 text-white shadow-lg shadow-orange-600/25"
     : isCleanBoutique
     ? "bg-stone-900 hover:bg-stone-800 text-white font-serif tracking-wide"
@@ -188,7 +204,7 @@ export function PushPrompt({ orderId, clientId, trackingToken, theme = "ORIGINAL
           <h3 className={`text-base sm:text-lg font-black tracking-tight leading-snug ${isCleanBoutique ? 'font-serif' : ''}`}>
             Rastreo en Tiempo Real
           </h3>
-          <p className={`text-xs sm:text-sm mt-1 leading-relaxed ${isUrbanDark ? 'text-slate-400' : isCleanBoutique ? 'text-stone-500' : 'text-slate-500'}`}>
+          <p className={`text-xs sm:text-sm mt-1 leading-relaxed ${isChristmasDark ? 'text-emerald-100/70' : isChristmasLight ? 'text-[#587467]' : isUrbanDark ? 'text-slate-400' : isCleanBoutique ? 'text-stone-500' : 'text-slate-500'}`}>
             ¿Querés recibir un aviso instantáneo en este dispositivo cuando tu pedido cambie de estado o esté listo?
           </p>
         </div>
@@ -196,7 +212,7 @@ export function PushPrompt({ orderId, clientId, trackingToken, theme = "ORIGINAL
 
       {isIOS && (!isStandalone || isChromeIOS) ? (
         <div className={`text-xs p-4 rounded-2xl flex flex-col gap-3 border ${
-          isUrbanDark
+          isUrbanDark || isChristmasDark
             ? "bg-blue-500/10 text-blue-300 border-blue-500/20"
             : isCleanBoutique
             ? "bg-stone-100 text-stone-800 border-stone-200"
@@ -214,7 +230,7 @@ export function PushPrompt({ orderId, clientId, trackingToken, theme = "ORIGINAL
             size="sm"
             onClick={handleCopyLink}
             className={`w-full font-bold mt-1 rounded-xl ${
-              isUrbanDark
+              isUrbanDark || isChristmasDark
                 ? "bg-white/10 hover:bg-white/20 text-white border-white/10"
                 : "bg-white hover:bg-slate-100 border-slate-200 text-slate-800"
             }`}

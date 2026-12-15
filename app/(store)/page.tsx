@@ -16,13 +16,54 @@ export default async function StorePage() {
   }
   
   if (config && !config.isStoreOpen) {
-    const isNexo = config.storeTheme === "NEXO";
+    const theme = config.storeTheme;
+    const isNexo = theme === "NEXO" || theme === "NEXO_NAVIDAD";
+    const isNexoChristmas = theme === "NEXO_NAVIDAD";
+    const isChristmasDark = theme === "NAVIDAD_OSCURO";
+    const isChristmasLight = theme === "NAVIDAD_CLARO";
+    const isDarkClosed = isNexo || isChristmasDark;
     return (
-      <div className={`closed-store flex flex-col items-center justify-center min-h-[70vh] text-center space-y-4 px-4 ${isNexo ? "rounded-[2rem] bg-slate-950 text-white shadow-2xl" : "bg-slate-50"}`}>
-        <div className={`w-24 h-24 rounded-full flex items-center justify-center mb-4 text-4xl ${isNexo ? "bg-white/10" : "bg-slate-200"}`}>🌙</div>
-        {isNexo && <span className="text-xs font-black uppercase tracking-[.2em] text-orange-300">Estamos descansando</span>}
-        <h1 className={`text-3xl md:text-5xl font-black tracking-tight ${isNexo ? "text-white" : "text-slate-800"}`}>Cerrado por el momento</h1>
-        <p className={`text-lg max-w-md ${isNexo ? "text-slate-300" : "text-muted-foreground"}`}>{config.closedMessage || "Volvé pronto para hacer tu pedido o revisá nuestros horarios comerciales."}</p>
+      <div
+        className={`closed-store flex flex-col items-center justify-center min-h-[70vh] text-center space-y-4 px-4 ${
+          isChristmasDark || isNexoChristmas
+            ? "rounded-[2rem] bg-gradient-to-br from-[#0b231a] via-[#0e2a20] to-[#5e141a] text-[#faf6ec] border border-amber-400/25 shadow-2xl"
+            : isChristmasLight
+            ? "rounded-[2rem] bg-[#fffaf2] text-[#173327] border border-amber-800/15 shadow-sm"
+            : isNexo
+            ? "rounded-[2rem] bg-slate-950 text-white shadow-2xl"
+            : "bg-slate-50"
+        }`}
+      >
+        <div
+          className={`w-24 h-24 rounded-full flex items-center justify-center mb-4 text-4xl ${
+            isChristmasLight
+              ? "bg-red-100"
+              : isDarkClosed
+              ? "bg-white/10"
+              : "bg-slate-200"
+          }`}
+        >
+          {isNexoChristmas || isChristmasDark || isChristmasLight ? "🎄" : "🌙"}
+        </div>
+        {(isNexo || isChristmasDark || isChristmasLight) && (
+          <span
+            className={`text-xs font-black uppercase tracking-[.2em] ${
+              isChristmasLight
+                ? "text-red-700"
+                : isNexoChristmas || isChristmasDark
+                ? "text-amber-300"
+                : "text-orange-300"
+            }`}
+          >
+            {isNexoChristmas || isChristmasDark || isChristmasLight ? "Receso de Fiestas" : "Estamos descansando"}
+          </span>
+        )}
+        <h1 className={`text-3xl md:text-5xl font-black tracking-tight ${isDarkClosed ? "text-white" : isChristmasLight ? "text-[#173327]" : "text-slate-800"}`}>
+          Cerrado por el momento
+        </h1>
+        <p className={`text-lg max-w-md ${isDarkClosed ? "text-slate-200" : isChristmasLight ? "text-[#425e51]" : "text-muted-foreground"}`}>
+          {config.closedMessage || "Volvé pronto para hacer tu pedido o revisá nuestros horarios comerciales."}
+        </p>
       </div>
     );
   }

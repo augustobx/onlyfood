@@ -92,6 +92,29 @@ function getShowcaseStyles(theme: string) {
         priceNew: "text-orange-300",
         cta: "text-orange-300",
       };
+    case "NAVIDAD_OSCURO":
+      return {
+        wrap: "rounded-3xl border border-amber-400/30 bg-gradient-to-br from-[#0e261d] via-[#13211b] to-[#261115] p-3.5 sm:p-5 shadow-xl shadow-black/40",
+        title: "text-[#faf6ec]",
+        subtitle: "text-amber-200/80",
+        card: "border border-amber-400/25 bg-[#091813] hover:border-amber-300/55 text-[#faf6ec]",
+        badge: "bg-gradient-to-r from-red-700 to-amber-500 text-white shadow-md",
+        priceOld: "text-emerald-200/45",
+        priceNew: "text-amber-300",
+        cta: "text-amber-300",
+      };
+    case "NAVIDAD_CLARO":
+    case "NEXO_NAVIDAD":
+      return {
+        wrap: "rounded-3xl border border-amber-700/25 bg-gradient-to-br from-[#fffaf2] via-white to-[#fef2f2] p-3.5 sm:p-5 shadow-sm text-[#173327]",
+        title: "text-[#143326]",
+        subtitle: "text-[#587467]",
+        card: "rounded-2xl border border-emerald-900/15 bg-white hover:border-red-700/40 text-[#173327] shadow-xs",
+        badge: "bg-gradient-to-r from-red-700 to-amber-600 text-white shadow-sm",
+        priceOld: "text-[#8ca096]",
+        priceNew: "text-red-700",
+        cta: "text-[#14532d]",
+      };
     case "SUSHI_ZEN":
       return {
         wrap: "rounded-3xl border border-amber-500/30 bg-gradient-to-br from-rose-950/45 via-[#121722] to-amber-950/35 p-3.5 sm:p-5 shadow-xl",

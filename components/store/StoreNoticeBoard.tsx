@@ -3,13 +3,16 @@
 import type { CSSProperties } from "react";
 import { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { BellRing, Coffee, Leaf, Megaphone, Newspaper, Sparkles, X, Zap } from "lucide-react";
+import { BellRing, Coffee, Gift, Leaf, Megaphone, Newspaper, Snowflake, Sparkles, TreePine, X, Zap } from "lucide-react";
 import styles from "./StoreNoticeBoard.module.css";
 
 type NoticeProfile = { className: string; eyebrow: string; mark: string; action: string; Icon: typeof Sparkles };
 
 const profiles: Record<string, NoticeProfile> = {
   SUSHI_ZEN: { className: styles.sushi, eyebrow: "Sugerencia del Itamae", mark: "OMAKASE", action: "Ver especial", Icon: Sparkles },
+  NAVIDAD_OSCURO: { className: styles.christmasDark, eyebrow: "Edición Noche de Navidad", mark: "FIESTAS", action: "Ver especial", Icon: TreePine },
+  NAVIDAD_CLARO: { className: styles.christmasLight, eyebrow: "Villa Navideña", mark: "NAVIDAD", action: "Descubrir", Icon: Snowflake },
+  NEXO_NAVIDAD: { className: styles.christmasLight, eyebrow: "Especial Fiestas", mark: "NAVIDAD", action: "Ver novedades", Icon: Gift },
   COMIC_FOOD_POP: { className: styles.comic, eyebrow: "¡Última noticia!", mark: "WOW!", action: "¡Lo tengo!", Icon: Newspaper },
   ARCADE_KITCHEN: { className: styles.arcade, eyebrow: "System broadcast", mark: "+100 XP", action: "Continuar partida", Icon: BellRing },
   URBAN_DARK: { className: styles.urban, eyebrow: "Hot drop", mark: "LIVE", action: "Quiero verlo", Icon: Megaphone },
