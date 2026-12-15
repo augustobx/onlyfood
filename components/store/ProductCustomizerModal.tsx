@@ -32,6 +32,13 @@ import {
 import { getProductOfferSummary, toQuantityDiscountRules, type StoreOffer } from "@/lib/offer-presentation";
 import { calculateBestQuantityDiscount } from "@/lib/quantity-discounts";
 import type { StoreThemeId } from "@/lib/store-themes";
+import {
+  ChristmasCandyDivider,
+  ChristmasElf,
+  ChristmasHollyCorner,
+  SantaHatBadge,
+  triggerChristmasConfetti,
+} from "./ChristmasDecorations";
 
 interface ProductCustomizerModalProps {
   product: any | null;
@@ -104,6 +111,7 @@ export function ProductCustomizerModal({
   const isSushi = theme === "SUSHI_ZEN";
   const isChristmasDark = theme === "NAVIDAD_OSCURO";
   const isChristmasLight = theme === "NAVIDAD_CLARO" || theme === "NEXO_NAVIDAD";
+  const isChristmas = isChristmasDark || isChristmasLight;
   const isDark = theme === "URBAN_DARK" || theme === "ARCADE_KITCHEN" || isSushi || isChristmasDark;
   const isClean = theme === "CLEAN_BOUTIQUE";
   const isComic = theme === "COMIC_FOOD_POP";
@@ -184,6 +192,7 @@ export function ProductCustomizerModal({
     toast.success(`¡Agregado al pedido!`, {
       description: `${quantity}x ${product.name} ($${totalPrice.toLocaleString("es-AR")})`,
     });
+    if (isChristmas) triggerChristmasConfetti();
 
     onClose();
   };
@@ -230,6 +239,9 @@ export function ProductCustomizerModal({
 
           {/* Gradiente */}
           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
+          {isChristmas && (
+            <SantaHatBadge className="absolute bottom-3 right-3 w-10 h-10 rotate-12 z-20" />
+          )}
 
           {/* Botón Cerrar X */}
           <button
@@ -265,7 +277,7 @@ export function ProductCustomizerModal({
           </div>
 
           {/* Nombre y Precio sobre imagen */}
-          <div className="absolute bottom-3 left-3 right-3 text-white z-20">
+          <div className={`absolute bottom-3 left-3 text-white z-20 ${isChristmas ? "right-14" : "right-3"}`}>
             <h3 className="text-xl sm:text-2xl font-black tracking-tight leading-tight drop-shadow-md">
               {product.name}
             </h3>
@@ -284,6 +296,25 @@ export function ProductCustomizerModal({
 
         {/* Cuerpo Scrolleable */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5 overscroll-contain">
+          {isChristmas && (
+            <div className="space-y-2.5">
+              <ChristmasCandyDivider />
+              <div
+                className={`flex items-center gap-3 rounded-2xl border p-2.5 ${
+                  isChristmasDark
+                    ? "border-amber-400/25 bg-[#0e261d] text-amber-100"
+                    : "border-emerald-900/15 bg-[#fff8ec] text-[#173327]"
+                }`}
+              >
+                <ChristmasElf className="h-10 w-10 shrink-0" />
+                <div className="min-w-0 flex-1 text-xs">
+                  <p className="font-black">🎄 Taller del Duende Chef</p>
+                  <p className="opacity-80">Personalizá ingredientes y sumá extras navideños.</p>
+                </div>
+                <ChristmasHollyCorner className="h-6 w-6 shrink-0" />
+              </div>
+            </div>
+          )}
           {offerSummary && (
             <div className={`promo-card-glow rounded-2xl border p-3.5 flex items-center gap-3 ${
               isDark

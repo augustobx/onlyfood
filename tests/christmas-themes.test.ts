@@ -60,6 +60,17 @@ describe("Christmas store themes", () => {
     expect(christmasCss).toContain('[data-store-theme="navidad_oscuro"]');
     expect(christmasCss).toContain("prefers-reduced-motion: reduce");
 
+    const decorationsTsx = fs.readFileSync(
+      path.join(process.cwd(), "components/store/ChristmasDecorations.tsx"),
+      "utf8"
+    );
+    expect(decorationsTsx).toContain("ChristmasStringLights");
+    expect(decorationsTsx).toContain("ChristmasReindeer");
+    expect(decorationsTsx).toContain("ChristmasElf");
+    expect(decorationsTsx).toContain("ChristmasSnowfall");
+    expect(decorationsTsx).toContain("SantaHatBadge");
+    expect(decorationsTsx).toContain("triggerChristmasConfetti");
+
     expect(globalsCss).toContain('@import "./christmas-theme.css";');
     expect(globalsCss).toContain('[data-store-theme="nexo_navidad"] .checkout-page');
     expect(globalsCss).toContain('[data-store-theme="navidad_claro"] .checkout-page');

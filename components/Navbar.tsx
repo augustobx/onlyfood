@@ -6,6 +6,11 @@ import { ShoppingCart, Menu, Home, UserRound } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useCartStore } from "@/lib/store";
 import { isNexoTheme, usesStandaloneNavbar } from "@/lib/store-themes";
+import {
+  ChristmasHollyCorner,
+  ChristmasStringLights,
+  SantaHatBadge,
+} from "@/components/store/ChristmasDecorations";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
@@ -37,24 +42,23 @@ export function Navbar({ config }: { config?: any }) {
     return (
       <>
         <nav className="nexo-nav sticky top-0 z-50 w-full">
-          {isNexoChristmas && <div className="christmas-lights-strip" aria-hidden="true" />}
           <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-4 md:px-8">
             <Link href="/" className="flex min-w-0 items-center gap-3">
-              {config?.logoUrl && (
-                <span
-                  className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-2xl text-white shadow-lg"
-                  style={{
-                    background: isNexoChristmas
-                      ? "linear-gradient(135deg, #14532d, #b91c1c)"
-                      : `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})`,
-                  }}
-                >
-                  <img src={config.logoUrl} alt={appName} className="h-full w-full object-cover" />
+              {config?.logoUrl ? (
+                <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-white shadow-lg" style={{ background: isNexoChristmas ? "linear-gradient(135deg, #14532d, #b91c1c)" : `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})` }}>
+                  {isNexoChristmas && <SantaHatBadge className="absolute -top-3 -left-2.5 w-7 h-7 -rotate-12 z-10" />}
+                  <img src={config.logoUrl} alt={appName} className="h-full w-full rounded-2xl object-cover" />
                 </span>
-              )}
+              ) : isNexoChristmas ? (
+                <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#14532d] to-[#b91c1c] text-amber-200 shadow-lg">
+                  <SantaHatBadge className="absolute -top-3 -left-2.5 w-7 h-7 -rotate-12 z-10" />
+                  <span className="text-lg">🎄</span>
+                </span>
+              ) : null}
               <span className="min-w-0">
-                <span className={`block truncate text-lg font-black tracking-[-0.04em] ${isNexoChristmas ? "text-[#0f2920]" : "text-slate-950"}`}>
-                  {isNexoChristmas ? `🎄 ${appName}` : appName}
+                <span className={`flex items-center gap-1.5 truncate text-lg font-black tracking-[-0.04em] ${isNexoChristmas ? "text-[#0f2920]" : "text-slate-950"}`}>
+                  <span className="truncate">{appName}</span>
+                  {isNexoChristmas && <ChristmasHollyCorner className="w-5 h-5 shrink-0" />}
                 </span>
                 <span className={`flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] ${config?.isStoreOpen === false ? "text-rose-600" : isNexoChristmas ? "text-emerald-800" : "text-emerald-600"}`}>
                   <i className={`h-1.5 w-1.5 rounded-full ${config?.isStoreOpen === false ? "bg-rose-500" : isNexoChristmas ? "bg-emerald-700" : "bg-emerald-500"}`} />
@@ -71,7 +75,7 @@ export function Navbar({ config }: { config?: any }) {
               ))}
             </div>
 
-            <Link href="/cart" aria-label="Abrir carrito" className={`relative flex h-11 items-center gap-2 rounded-full px-4 text-white shadow-lg transition-transform hover:scale-[1.03] ${isNexoChristmas ? "bg-gradient-to-r from-[#0f2e24] to-[#14532d] border border-amber-300/40" : "bg-slate-950"}`}>
+            <Link href="/cart" aria-label="Abrir carrito" className={`relative flex h-11 items-center gap-2 rounded-full px-4 text-white shadow-lg transition-transform hover:scale-[1.03] ${isNexoChristmas ? "bg-gradient-to-r from-[#0f2e24] via-[#14532d] to-[#991b1b] border border-amber-300/50" : "bg-slate-950"}`}>
               <ShoppingCart className="h-4 w-4" />
               <span className="hidden text-sm font-extrabold sm:inline">Carrito</span>
               {totalItems > 0 && (
@@ -84,6 +88,7 @@ export function Navbar({ config }: { config?: any }) {
               )}
             </Link>
           </div>
+          {isNexoChristmas && <ChristmasStringLights className="-mb-3" />}
         </nav>
 
         <nav className={`legacy-store-bottom-nav nexo-mobile-dock fixed bottom-3 left-1/2 z-[80] flex -translate-x-1/2 items-center gap-1 rounded-[1.4rem] border p-1.5 text-white shadow-2xl backdrop-blur-xl md:hidden ${isNexoChristmas ? "border-amber-300/40 bg-[#0f2e24]/95" : "border-white/50 bg-slate-950/95"}`}>
