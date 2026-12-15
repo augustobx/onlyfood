@@ -36,6 +36,8 @@ import {
   ChristmasStringLights,
   SantaHatBadge,
   SantaSleighFlyover,
+  triggerChristmasConfetti,
+  triggerChristmasSparkleFromEvent,
 } from "./ChristmasDecorations";
 
 export type ChristmasMode = "light" | "dark";
@@ -238,11 +240,12 @@ export function ChristmasStorefront({
     );
   }, [allProducts, searchTerm]);
 
-  const handleSelectProduct = (prod: any) => {
+  const handleSelectProduct = (prod: any, e?: { clientX?: number; clientY?: number }) => {
     if (getBaseAvailableQuantity(prod) < 1) {
       toast.error("Este producto está temporalmente agotado");
       return;
     }
+    triggerChristmasSparkleFromEvent(e);
     setSelectedProduct(prod);
   };
 
@@ -372,6 +375,20 @@ export function ChristmasStorefront({
                   ? `¡Felices fiestas, ${loggedClient.name.split(" ")[0]}! Elegí tus platos, cajas y promos de temporada.`
                   : "Armá tu pedido navideño en segundos con tus favoritos de siempre y promos festivas."}
               </p>
+              <button
+                type="button"
+                onClick={(e) => {
+                  triggerChristmasConfetti({
+                    x: e.clientX > 0 ? e.clientX / window.innerWidth : 0.3,
+                    y: e.clientY > 0 ? e.clientY / window.innerHeight : 0.35,
+                  });
+                  triggerChristmasSparkleFromEvent(e);
+                }}
+                className="christmas-btn-flash mt-3.5 inline-flex items-center gap-2 rounded-full border border-amber-300/60 bg-gradient-to-r from-red-700 via-rose-700 to-amber-600 px-4 py-2 text-xs font-black text-amber-100 shadow-lg transition-transform hover:scale-105 active:scale-95"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-amber-200" />
+                <span>¡Tirá magia navideña!</span>
+              </button>
             </div>
 
             {loyaltyEnabled && (
@@ -435,9 +452,12 @@ export function ChristmasStorefront({
           <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
             <button
               type="button"
-              onClick={() => setSelectedCategory("all")}
-              className={`whitespace-nowrap rounded-xl px-4 py-2 text-xs font-black transition-all ${
-                selectedCategory === "all" ? p.pillActive : p.pillIdle
+              onClick={(e) => {
+                triggerChristmasSparkleFromEvent(e);
+                setSelectedCategory("all");
+              }}
+              className={`whitespace-nowrap rounded-xl px-4 py-2 text-xs font-black transition-all active:scale-95 ${
+                selectedCategory === "all" ? `christmas-btn-flash ${p.pillActive}` : p.pillIdle
               }`}
             >
               🎄 Todo el Menú
@@ -446,9 +466,12 @@ export function ChristmasStorefront({
             {combos.length > 0 && (
               <button
                 type="button"
-                onClick={() => setSelectedCategory("combos")}
-                className={`whitespace-nowrap rounded-xl px-4 py-2 text-xs font-black transition-all ${
-                  selectedCategory === "combos" ? p.pillComboActive : p.pillComboIdle
+                onClick={(e) => {
+                  triggerChristmasSparkleFromEvent(e);
+                  setSelectedCategory("combos");
+                }}
+                className={`whitespace-nowrap rounded-xl px-4 py-2 text-xs font-black transition-all active:scale-95 ${
+                  selectedCategory === "combos" ? `christmas-btn-flash ${p.pillComboActive}` : p.pillComboIdle
                 }`}
               >
                 🎁 Combos & Cajas
@@ -461,9 +484,12 @@ export function ChristmasStorefront({
                 <button
                   key={cat.id}
                   type="button"
-                  onClick={() => setSelectedCategory(cat.id)}
-                  className={`whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition-all ${
-                    selectedCategory === cat.id ? p.pillActive : p.pillIdle
+                  onClick={(e) => {
+                    triggerChristmasSparkleFromEvent(e);
+                    setSelectedCategory(cat.id);
+                  }}
+                  className={`whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition-all active:scale-95 ${
+                    selectedCategory === cat.id ? `christmas-btn-flash ${p.pillActive}` : p.pillIdle
                   }`}
                 >
                   {cat.name}
@@ -511,7 +537,7 @@ export function ChristmasStorefront({
                     isCombo={Boolean(prod.isCombo)}
                     loyaltyEnabled={loyaltyEnabled}
                     offers={offers}
-                    onSelect={() => handleSelectProduct(prod)}
+                    onSelect={(e) => handleSelectProduct(prod, e)}
                   />
                 ))}
               </div>
@@ -543,7 +569,7 @@ export function ChristmasStorefront({
                       palette={p}
                       loyaltyEnabled={loyaltyEnabled}
                       offers={offers}
-                      onSelect={() => handleSelectProduct({ ...combo, isCombo: true })}
+                      onSelect={(e) => handleSelectProduct({ ...combo, isCombo: true }, e)}
                     />
                   ))}
                 </div>
@@ -576,7 +602,7 @@ export function ChristmasStorefront({
                         palette={p}
                         loyaltyEnabled={loyaltyEnabled}
                         offers={offers}
-                        onSelect={() => handleSelectProduct(prod)}
+                        onSelect={(e) => handleSelectProduct(prod, e)}
                       />
                     ))}
                   </div>
@@ -647,19 +673,21 @@ function ChristmasProductCard({
   isCombo?: boolean;
   loyaltyEnabled: boolean;
   offers?: StoreOffer[];
-  onSelect: () => void;
+  onSelect: (e: { clientX?: number; clientY?: number }) => void;
 }) {
   const offerSummary = getProductOfferSummary(product.id, Number(product.basePrice || 0), offers);
   const isUnavailable = getBaseAvailableQuantity(product) < 1;
 
   return (
     <div
-      onClick={onSelect}
-      className={`relative group cursor-pointer rounded-2xl border transition-all duration-200 flex flex-col justify-between overflow-hidden active:scale-[0.98] ${
+      onClick={(e) => onSelect(e)}
+      className={`relative group cursor-pointer rounded-2xl border transition-all duration-200 flex flex-col justify-between overflow-visible active:scale-[0.98] ${
         offerSummary ? palette.cardPromo : palette.card
       } ${isUnavailable ? "opacity-75" : ""}`}
     >
-      <ChristmasSnowCap className="absolute top-0 left-0 right-0 h-2.5 z-10 opacity-90" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 overflow-hidden rounded-t-2xl z-10">
+        <ChristmasSnowCap className="h-2.5 w-full opacity-90" />
+      </div>
 
       {/* Fila superior de badges fuera del globo */}
       <div className="relative z-10 flex min-h-[26px] items-center justify-between gap-1 px-2.5 pt-3">
@@ -686,7 +714,7 @@ function ChristmasProductCard({
 
       {/* Globo circular de la imagen con gorrito calzado al arco */}
       <div className="relative mx-auto mt-3.5 mb-1 w-[78%] aspect-square">
-        <SantaHatBadge className="absolute -top-4 left-1/2 -translate-x-[54%] w-[78%] h-auto -rotate-12 z-20" />
+        <SantaHatBadge className="absolute -top-4 left-1/2 -translate-x-[53%] w-[84%] h-auto -rotate-12 z-20" />
         <div className={`relative w-full h-full overflow-hidden christmas-globe-shell ${palette.imgWrap}`}>
           {product.imageUrl && product.showImage !== false ? (
             <Image
@@ -754,20 +782,20 @@ function ChristmasComboCard({
   palette: ChristmasPalette;
   loyaltyEnabled: boolean;
   offers?: StoreOffer[];
-  onSelect: () => void;
+  onSelect: (e: { clientX?: number; clientY?: number }) => void;
 }) {
   const offerSummary = getProductOfferSummary(combo.id, Number(combo.basePrice || 0), offers);
   const isUnavailable = getBaseAvailableQuantity(combo) < 1;
 
   return (
     <div
-      onClick={onSelect}
-      className={`group cursor-pointer rounded-2xl border p-3.5 transition-all duration-200 flex flex-col justify-between relative overflow-hidden ${palette.comboCard} ${offerSummary ? "promo-card-glow" : ""} ${isUnavailable ? "opacity-75" : ""}`}
+      onClick={(e) => onSelect(e)}
+      className={`group cursor-pointer rounded-2xl border p-3.5 transition-all duration-200 flex flex-col justify-between relative overflow-visible active:scale-[0.98] ${palette.comboCard} ${offerSummary ? "promo-card-glow" : ""} ${isUnavailable ? "opacity-75" : ""}`}
     >
       <ChristmasHollyCorner className="absolute top-1.5 right-1.5 w-6 h-6 opacity-90" />
       <div className="flex gap-3 items-center">
         <div className="relative h-20 w-20 sm:h-24 sm:w-24 shrink-0 mt-1">
-          <SantaHatBadge className="absolute -top-3.5 left-1/2 -translate-x-[54%] w-[78%] h-auto -rotate-12 z-20" />
+          <SantaHatBadge className="absolute -top-4 left-1/2 -translate-x-[53%] w-[84%] h-auto -rotate-12 z-20" />
           <div className={`relative h-full w-full overflow-hidden christmas-globe-shell ${palette.imgWrap}`}>
             {combo.imageUrl && combo.showImage !== false ? (
               <Image

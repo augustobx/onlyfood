@@ -28,6 +28,7 @@ function useStoreConfig() {
 function getThemeClasses(theme: string) {
   switch (theme) {
     case "NAVIDAD_OSCURO":
+    case "NEXO_NAVIDAD":
       return {
         page: "bg-[#07130f] text-[#faf6ec] font-sans",
         card: "bg-[#0d2019] border border-amber-400/25 shadow-xl shadow-black/40",
@@ -52,7 +53,6 @@ function getThemeClasses(theme: string) {
         trustText: "text-emerald-200/55",
       };
     case "NAVIDAD_CLARO":
-    case "NEXO_NAVIDAD":
       return {
         page: "bg-[#fbf6ee] text-[#173327]",
         card: "bg-white border-emerald-900/12",

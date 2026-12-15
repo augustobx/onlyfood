@@ -144,7 +144,7 @@ export default async function ProfilePage() {
   ]);
 
   const isSushiZen = config?.storeTheme === "SUSHI_ZEN";
-  const isChristmasDark = config?.storeTheme === "NAVIDAD_OSCURO";
+  const isChristmasDark = config?.storeTheme === "NAVIDAD_OSCURO" || config?.storeTheme === "NEXO_NAVIDAD";
   const isDarkProfile = isDarkStoreTheme(config?.storeTheme);
   const isDarkStyledCards = isSushiZen || isChristmasDark;
 

@@ -46,8 +46,8 @@ export function AuthModal({
   const theme = (themeProp || detectedTheme || "ORIGINAL").toUpperCase();
 
   const isSushi = theme === "SUSHI_ZEN";
-  const isChristmasDark = theme === "NAVIDAD_OSCURO";
-  const isChristmasLight = theme === "NAVIDAD_CLARO" || theme === "NEXO_NAVIDAD";
+  const isChristmasDark = theme === "NAVIDAD_OSCURO" || theme === "NEXO_NAVIDAD";
+  const isChristmasLight = theme === "NAVIDAD_CLARO";
   const isDark = theme === "URBAN_DARK" || theme === "ARCADE_KITCHEN" || isSushi || isChristmasDark;
 
   const handleAction = async (e: React.FormEvent) => {

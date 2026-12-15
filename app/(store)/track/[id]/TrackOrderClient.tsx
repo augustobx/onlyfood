@@ -48,6 +48,7 @@ interface TrackOrderClientProps {
 function getThemeStyles(theme: string) {
   switch (theme) {
     case "NAVIDAD_OSCURO":
+    case "NEXO_NAVIDAD":
       return {
         page: "bg-[#07130f] text-[#faf6ec] font-sans min-h-[100dvh]",
         header: "bg-[#07130f]/92 backdrop-blur-xl border-b border-amber-400/20 text-white",
@@ -76,7 +77,6 @@ function getThemeStyles(theme: string) {
         messengerBadge: "bg-amber-500/20 text-amber-200",
       };
     case "NAVIDAD_CLARO":
-    case "NEXO_NAVIDAD":
       return {
         page: "bg-[#fbf6ee] text-[#173327] font-sans min-h-[100dvh]",
         header: "bg-[#fbf6ee]/94 backdrop-blur-xl border-b border-amber-900/15 text-[#173327]",

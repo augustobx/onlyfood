@@ -125,27 +125,52 @@
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
   }
+
   html {
     @apply font-sans;
   }
 }
 
 @keyframes roulette-ambient-drift {
-  0%, 100% { transform: translate3d(-2%, -1%, 0) scale(1); opacity: .7; }
-  50% { transform: translate3d(2%, 1%, 0) scale(1.08); opacity: 1; }
+
+  0%,
+  100% {
+    transform: translate3d(-2%, -1%, 0) scale(1);
+    opacity: .7;
+  }
+
+  50% {
+    transform: translate3d(2%, 1%, 0) scale(1.08);
+    opacity: 1;
+  }
 }
 
 @keyframes roulette-bulb-glow {
-  0%, 100% { opacity: .58; filter: brightness(.85); }
-  50% { opacity: 1; filter: brightness(1.35); }
+
+  0%,
+  100% {
+    opacity: .58;
+    filter: brightness(.85);
+  }
+
+  50% {
+    opacity: 1;
+    filter: brightness(1.35);
+  }
 }
 
 @keyframes roulette-button-shine {
-  from { transform: translateX(-180%) skewX(-24deg); }
-  to { transform: translateX(280%) skewX(-24deg); }
+  from {
+    transform: translateX(-180%) skewX(-24deg);
+  }
+
+  to {
+    transform: translateX(280%) skewX(-24deg);
+  }
 }
 
 .roulette-ambient {
@@ -156,24 +181,38 @@
   animation: roulette-ambient-drift 8s ease-in-out infinite;
 }
 
-.roulette-wheel-shell { container-type: inline-size; }
-.roulette-bulb { animation: roulette-bulb-glow .9s ease-in-out infinite alternate; }
-.roulette-bulb:nth-child(3n) { animation-delay: -.3s; }
-.roulette-bulb:nth-child(3n + 1) { animation-delay: -.6s; }
+.roulette-wheel-shell {
+  container-type: inline-size;
+}
+
+.roulette-bulb {
+  animation: roulette-bulb-glow .9s ease-in-out infinite alternate;
+}
+
+.roulette-bulb:nth-child(3n) {
+  animation-delay: -.3s;
+}
+
+.roulette-bulb:nth-child(3n + 1) {
+  animation-delay: -.6s;
+}
 
 .roulette-spin-button::after {
   content: "";
   position: absolute;
   inset: -30% auto -30% 0;
   width: 30%;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent);
   animation: roulette-button-shine 2.8s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .roulette-ambient,
   .roulette-bulb,
-  .roulette-spin-button::after { animation: none; }
+  .roulette-spin-button::after {
+    animation: none;
+  }
 }
 
 /* Una sola barra de navegación en celulares.
@@ -181,10 +220,16 @@
  * mientras la universal solo aparece por debajo de ese ancho.
  */
 @media (max-width: 639px) {
+
   .store-shell .legacy-store-bottom-nav,
   .store-shell .nexo-mobile-dock,
-  .store-shell .store-cart-bar { display: none !important; }
-  .store-shell .store-footer { padding-bottom: 5.5rem; }
+  .store-shell .store-cart-bar {
+    display: none !important;
+  }
+
+  .store-shell .store-footer {
+    padding-bottom: 5.5rem;
+  }
 }
 
 /* Checkout choice controls must preserve each theme's visible selected state.
@@ -196,52 +241,62 @@
   box-shadow: inset 0 0 0 1px var(--checkout-selected-border, var(--brand-primary)),
     0 0 0 2px color-mix(in srgb, var(--checkout-selected-border, var(--brand-primary)) 22%, transparent) !important;
 }
+
 [data-store-theme] .checkout-page [data-checkout-choice][aria-pressed="true"]:disabled {
   box-shadow: none !important;
   opacity: .5;
 }
+
 [data-store-theme] .checkout-page [data-checkout-choice]:focus-visible {
   outline: 2px solid var(--checkout-selected-border, var(--brand-primary)) !important;
   outline-offset: 2px;
 }
+
 [data-store-theme="urban_dark"] .checkout-page,
 [data-store-theme="halloween"] .checkout-page {
   --checkout-selected-bg: #372013;
   --checkout-selected-border: #fb923c;
   --checkout-selected-text: #fff1dc;
 }
+
 [data-store-theme="sushi_zen"] .checkout-page {
   --checkout-selected-bg: #3f2930;
   --checkout-selected-border: #fbbf24;
   --checkout-selected-text: #fff7db;
 }
+
 [data-store-theme="arcade_kitchen"] .checkout-page {
   --checkout-selected-bg: #fef08a;
   --checkout-selected-border: #22d3ee;
   --checkout-selected-text: #090625;
 }
+
 [data-store-theme="comic_food_pop"] .checkout-page {
   --checkout-selected-bg: #ffe45e;
   --checkout-selected-border: #17121f;
   --checkout-selected-text: #17121f;
 }
+
 [data-store-theme="clean_boutique"] .checkout-page {
   --checkout-selected-bg: #1c1917;
   --checkout-selected-border: #1c1917;
   --checkout-selected-text: #fafaf9;
 }
+
 [data-store-theme="nexo"] .checkout-page {
   --checkout-selected-bg: color-mix(in srgb, var(--brand-primary) 16%, white);
   --checkout-selected-border: var(--brand-primary);
   --checkout-selected-text: #0f172a;
 }
-[data-store-theme="nexo_navidad"] .checkout-page,
+
 [data-store-theme="navidad_claro"] .checkout-page {
   --checkout-selected-bg: #fef2f2;
   --checkout-selected-border: #b91c1c;
   --checkout-selected-text: #450a0a;
 }
-[data-store-theme="navidad_oscuro"] .checkout-page {
+
+[data-store-theme="navidad_oscuro"] .checkout-page,
+[data-store-theme="nexo_navidad"] .checkout-page {
   --checkout-selected-bg: #2a1215;
   --checkout-selected-border: #fbbf24;
   --checkout-selected-text: #fef3c7;

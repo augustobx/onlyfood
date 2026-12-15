@@ -93,6 +93,7 @@ function getShowcaseStyles(theme: string) {
         cta: "text-orange-300",
       };
     case "NAVIDAD_OSCURO":
+    case "NEXO_NAVIDAD":
       return {
         wrap: "rounded-3xl border border-amber-400/30 bg-gradient-to-br from-[#0e261d] via-[#13211b] to-[#261115] p-3.5 sm:p-5 shadow-xl shadow-black/40",
         title: "text-[#faf6ec]",
@@ -104,7 +105,6 @@ function getShowcaseStyles(theme: string) {
         cta: "text-amber-300",
       };
     case "NAVIDAD_CLARO":
-    case "NEXO_NAVIDAD":
       return {
         wrap: "rounded-3xl border border-amber-700/25 bg-gradient-to-br from-[#fffaf2] via-white to-[#fef2f2] p-3.5 sm:p-5 shadow-sm text-[#173327]",
         title: "text-[#143326]",

@@ -31,6 +31,7 @@ import {
 function getThemeClasses(theme: string) {
   switch (theme) {
     case "NAVIDAD_OSCURO":
+    case "NEXO_NAVIDAD":
       return {
         page: "bg-[#07130f] text-[#faf6ec] font-sans",
         heading: "text-[#faf6ec] tracking-tight",
@@ -65,7 +66,6 @@ function getThemeClasses(theme: string) {
         modalSub: "text-emerald-100/70",
       };
     case "NAVIDAD_CLARO":
-    case "NEXO_NAVIDAD":
       return {
         page: "bg-[#fbf6ee] text-[#173327]",
         heading: "text-[#143326]",

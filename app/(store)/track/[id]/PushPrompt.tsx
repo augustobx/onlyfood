@@ -140,8 +140,8 @@ export function PushPrompt({ orderId, clientId, trackingToken, theme = "ORIGINAL
   const isUrbanDark = theme === "URBAN_DARK";
   const isCleanBoutique = theme === "CLEAN_BOUTIQUE";
   const isFastNeo = theme === "FAST_NEO";
-  const isChristmasDark = theme === "NAVIDAD_OSCURO";
-  const isChristmasLight = theme === "NAVIDAD_CLARO" || theme === "NEXO_NAVIDAD";
+  const isChristmasDark = theme === "NAVIDAD_OSCURO" || theme === "NEXO_NAVIDAD";
+  const isChristmasLight = theme === "NAVIDAD_CLARO";
 
   if (isSubscribed) {
     const successClass = isChristmasDark

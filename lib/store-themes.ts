@@ -23,6 +23,7 @@ const DARK_STORE_THEMES = new Set<string>([
   "SUSHI_ZEN",
   "ARCADE_KITCHEN",
   "NAVIDAD_OSCURO",
+  "NEXO_NAVIDAD",
 ]);
 
 const STANDALONE_NAVBAR_THEMES = new Set<string>([

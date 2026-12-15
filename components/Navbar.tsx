@@ -56,26 +56,26 @@ export function Navbar({ config }: { config?: any }) {
                 </span>
               ) : null}
               <span className="min-w-0">
-                <span className={`flex items-center gap-1.5 truncate text-lg font-black tracking-[-0.04em] ${isNexoChristmas ? "text-[#0f2920]" : "text-slate-950"}`}>
+                <span className={`flex items-center gap-1.5 truncate text-lg font-black tracking-[-0.04em] ${isNexoChristmas ? "text-[#faf6ec]" : "text-slate-950"}`}>
                   <span className="truncate">{appName}</span>
                   {isNexoChristmas && <ChristmasHollyCorner className="w-5 h-5 shrink-0" />}
                 </span>
-                <span className={`flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] ${config?.isStoreOpen === false ? "text-rose-600" : isNexoChristmas ? "text-emerald-800" : "text-emerald-600"}`}>
-                  <i className={`h-1.5 w-1.5 rounded-full ${config?.isStoreOpen === false ? "bg-rose-500" : isNexoChristmas ? "bg-emerald-700" : "bg-emerald-500"}`} />
+                <span className={`flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] ${config?.isStoreOpen === false ? "text-rose-400" : isNexoChristmas ? "text-amber-300" : "text-emerald-600"}`}>
+                  <i className={`h-1.5 w-1.5 rounded-full ${config?.isStoreOpen === false ? "bg-rose-500" : isNexoChristmas ? "bg-emerald-400 shadow-[0_0_8px_#34d399]" : "bg-emerald-500"}`} />
                   {config?.isStoreOpen === false ? "Cerrado ahora" : isNexoChristmas ? "Edición Fiestas · Abierto" : "Abierto ahora"}
                 </span>
               </span>
             </Link>
 
-            <div className={`hidden items-center gap-1 rounded-full border p-1 shadow-sm md:flex ${isNexoChristmas ? "border-amber-700/20 bg-white/85" : "border-slate-200/80 bg-white/80"}`}>
+            <div className={`hidden items-center gap-1 rounded-full border p-1 shadow-sm md:flex ${isNexoChristmas ? "border-amber-400/25 bg-[#0b2a1f]/90" : "border-slate-200/80 bg-white/80"}`}>
               {navItems.map((item) => (
-                <Link key={item.href} href={item.href} className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition-all ${pathname === item.href ? (isNexoChristmas ? "bg-[#0f2e24] text-amber-100 shadow-md" : "bg-slate-950 text-white shadow-md") : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}>
+                <Link key={item.href} href={item.href} className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition-all ${pathname === item.href ? (isNexoChristmas ? "bg-gradient-to-r from-red-700 to-amber-600 text-white shadow-md" : "bg-slate-950 text-white shadow-md") : isNexoChristmas ? "text-emerald-100/80 hover:bg-white/10 hover:text-white" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}>
                   <item.icon className="h-4 w-4" /> {item.label}
                 </Link>
               ))}
             </div>
 
-            <Link href="/cart" aria-label="Abrir carrito" className={`relative flex h-11 items-center gap-2 rounded-full px-4 text-white shadow-lg transition-transform hover:scale-[1.03] ${isNexoChristmas ? "bg-gradient-to-r from-[#0f2e24] via-[#14532d] to-[#991b1b] border border-amber-300/50" : "bg-slate-950"}`}>
+            <Link href="/cart" aria-label="Abrir carrito" className={`relative flex h-11 items-center gap-2 rounded-full px-4 text-white shadow-lg transition-transform hover:scale-[1.03] ${isNexoChristmas ? "christmas-btn-flash bg-gradient-to-r from-red-700 via-rose-700 to-amber-600 border border-amber-300/60" : "bg-slate-950"}`}>
               <ShoppingCart className="h-4 w-4" />
               <span className="hidden text-sm font-extrabold sm:inline">Carrito</span>
               {totalItems > 0 && (

@@ -94,7 +94,7 @@ export default async function StoreLayout({
     : isNavidadClaro
     ? "theme-christmas-light bg-[#fbf6ee] text-[#173327]"
     : isNexoNavidad
-    ? "theme-nexo theme-nexo-navidad bg-[#fcf7ee]"
+    ? "theme-nexo theme-nexo-navidad bg-[#061c14] text-[#faf6ec]"
     : isHalloween
     ? "bg-[#100b14] text-[#fff2e5]"
     : isSushiZen
@@ -204,7 +204,7 @@ export default async function StoreLayout({
             : isNavidadClaro
             ? "bg-[#f5ede0] text-[#425e51] border-amber-900/15"
             : isNexoNavidad
-            ? "bg-[#fcf7ee] text-[#365347] border-emerald-900/15"
+            ? "bg-[#051610] text-amber-100/80 border-amber-400/25"
             : isSushiZen
             ? "bg-[#080b10] text-slate-500 border-amber-500/15"
             : isComicFood

@@ -110,8 +110,8 @@ export function ProductCustomizerModal({
   if (!product) return null;
 
   const isSushi = theme === "SUSHI_ZEN";
-  const isChristmasDark = theme === "NAVIDAD_OSCURO";
-  const isChristmasLight = theme === "NAVIDAD_CLARO" || theme === "NEXO_NAVIDAD";
+  const isChristmasDark = theme === "NAVIDAD_OSCURO" || theme === "NEXO_NAVIDAD";
+  const isChristmasLight = theme === "NAVIDAD_CLARO";
   const isChristmas = isChristmasDark || isChristmasLight;
   const isDark = theme === "URBAN_DARK" || theme === "ARCADE_KITCHEN" || isSushi || isChristmasDark;
   const isClean = theme === "CLEAN_BOUTIQUE";
@@ -396,7 +396,10 @@ export function ProductCustomizerModal({
                 {!product.onlyHalf && (
                   <button
                     type="button"
-                    onClick={() => setSecondHalf(null)}
+                    onClick={(e) => {
+                      setSecondHalf(null);
+                      if (isChristmas) triggerChristmasSparkleFromEvent(e);
+                    }}
                     className={`p-2.5 rounded-xl text-left border text-xs font-bold transition-all ${
                       secondHalf === null
                         ? isSushi
@@ -418,7 +421,10 @@ export function ProductCustomizerModal({
                   <button
                     key={half.id}
                     type="button"
-                    onClick={() => setSecondHalf(half)}
+                    onClick={(e) => {
+                      setSecondHalf(half);
+                      if (isChristmas) triggerChristmasSparkleFromEvent(e);
+                    }}
                     className={`p-2.5 rounded-xl text-left border text-xs font-bold transition-all flex items-center justify-between ${
                       secondHalf?.id === half.id
                         ? isSushi
@@ -530,7 +536,7 @@ export function ProductCustomizerModal({
                             type="button"
                             onClick={(e) => {
                               handleSelectExtra(extra, group.isSingle, group.groupName);
-                              if (isChristmas && !isSelected) triggerChristmasSparkleFromEvent(e);
+                              if (isChristmas) triggerChristmasSparkleFromEvent(e);
                             }}
                             className={`p-2.5 rounded-xl text-left border text-xs font-bold transition-all flex items-center justify-between active:scale-[0.98] ${
                               isSelected
@@ -659,8 +665,11 @@ export function ProductCustomizerModal({
               variant="ghost"
               type="button"
               disabled={quantity <= 1}
-              onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-              className={`h-9 w-9 rounded-xl transition-colors ${
+              onClick={(e) => {
+                setQuantity((q) => Math.max(1, q - 1));
+                if (isChristmas) triggerChristmasSparkleFromEvent(e);
+              }}
+              className={`h-9 w-9 rounded-xl transition-all active:scale-90 ${
                 isSushi || isDark
                   ? "text-slate-400 hover:text-white hover:bg-white/10"
                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-200"
@@ -673,8 +682,11 @@ export function ProductCustomizerModal({
               size="icon"
               variant="ghost"
               type="button"
-              onClick={() => setQuantity((q) => q + 1)}
-              className={`h-9 w-9 rounded-xl transition-colors ${
+              onClick={(e) => {
+                setQuantity((q) => q + 1);
+                if (isChristmas) triggerChristmasSparkleFromEvent(e);
+              }}
+              className={`h-9 w-9 rounded-xl transition-all active:scale-90 ${
                 isSushi || isDark
                   ? "text-slate-400 hover:text-white hover:bg-white/10"
                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-200"

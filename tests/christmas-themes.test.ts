@@ -31,7 +31,7 @@ describe("Christmas store themes", () => {
 
     expect(isDarkStoreTheme("NAVIDAD_OSCURO")).toBe(true);
     expect(isDarkStoreTheme("NAVIDAD_CLARO")).toBe(false);
-    expect(isDarkStoreTheme("NEXO_NAVIDAD")).toBe(false);
+    expect(isDarkStoreTheme("NEXO_NAVIDAD")).toBe(true);
     expect(isDarkStoreTheme("URBAN_DARK")).toBe(true);
     expect(isDarkStoreTheme("HALLOWEEN")).toBe(true);
 
