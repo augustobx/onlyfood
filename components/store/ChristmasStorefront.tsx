@@ -27,13 +27,15 @@ import { ProductCustomizerModal } from "./ProductCustomizerModal";
 import { PromoShowcase } from "./PromoShowcase";
 import {
   ChristmasElf,
+  ChristmasForestSilhouette,
   ChristmasHangingBaubles,
   ChristmasHollyCorner,
   ChristmasReindeer,
   ChristmasSnowCap,
-  ChristmasSnowfall,
+  ChristmasSnowCanvas,
   ChristmasStringLights,
   SantaHatBadge,
+  SantaSleighFlyover,
 } from "./ChristmasDecorations";
 
 export type ChristmasMode = "light" | "dark";
@@ -248,24 +250,24 @@ export function ChristmasStorefront({
 
   return (
     <div className={`min-h-[100dvh] font-sans pb-32 ${p.shell}`}>
-      <ChristmasSnowfall variant={mode} />
+      <ChristmasSnowCanvas variant={mode} />
 
       {/* ═══ TOP GARLAND LIGHTS & NAVBAR ═══ */}
       <nav className={`sticky top-0 z-50 w-full backdrop-blur-xl ${p.nav}`}>
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2.5 px-3.5 sm:px-6">
           <Link href="/" className="flex min-w-0 items-center gap-2.5 group">
             <span className="relative shrink-0">
-              <SantaHatBadge className="absolute -top-2.5 -left-2 w-6 h-6 -rotate-12 z-10" />
+              <SantaHatBadge className="absolute -top-3 left-1/2 -translate-x-[54%] w-9 h-auto -rotate-12 z-20" />
               {config?.logoUrl ? (
-                <span className={`relative flex h-10 w-10 shrink-0 overflow-hidden rounded-2xl border p-0.5 shadow-sm ${p.logoFrame}`}>
+                <span className={`relative flex h-10 w-10 shrink-0 overflow-hidden rounded-full christmas-globe-shell p-0.5 shadow-sm ${p.logoFrame}`}>
                   <img
                     src={config.logoUrl}
                     alt={appName}
-                    className="h-full w-full rounded-[13px] object-cover transition-transform group-hover:scale-105"
+                    className="h-full w-full rounded-full object-cover transition-transform group-hover:scale-105"
                   />
                 </span>
               ) : (
-                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border shadow-sm ${p.logoFrame}`}>
+                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full christmas-globe-shell shadow-sm ${p.logoFrame}`}>
                   <TreePine className="h-5 w-5" />
                 </span>
               )}
@@ -318,7 +320,7 @@ export function ChristmasStorefront({
 
             <Link
               href="/cart"
-              className={`relative flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-black transition-all hover:brightness-110 active:scale-95 ${p.cartBtn}`}
+              className={`christmas-btn-flash relative flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-black transition-all hover:brightness-110 active:scale-95 ${p.cartBtn}`}
             >
               <ShoppingCart className="h-4 w-4" />
               <span className="hidden sm:inline">Pedido</span>
@@ -334,14 +336,12 @@ export function ChristmasStorefront({
       </nav>
 
       {/* ═══ CHRISTMAS HERO ═══ */}
-      <header className={`relative overflow-hidden py-8 sm:py-12 ${p.heroWrap}`}>
-        <ChristmasHangingBaubles className="absolute top-0 right-4 sm:right-12 z-10 opacity-90" />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-6 -bottom-8 opacity-[0.06]"
-        >
-          <Snowflake className="h-48 w-48 sm:h-64 sm:w-64" />
-        </div>
+      <header className={`relative overflow-hidden py-10 sm:py-14 ${p.heroWrap}`}>
+        <SantaSleighFlyover />
+        <ChristmasForestSilhouette mode={mode} />
+        <ChristmasHangingBaubles className="absolute top-0 right-4 sm:right-12 z-10 opacity-95" />
+        <ChristmasReindeer className="hidden sm:block absolute bottom-3 right-28 w-20 h-20 opacity-95 christmas-peek-bob z-[4]" />
+        <ChristmasElf className="hidden sm:block absolute bottom-3 right-6 w-20 h-20 opacity-95 christmas-peek-bob z-[4]" />
 
         <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 space-y-5">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -351,8 +351,8 @@ export function ChristmasStorefront({
                   <Snowflake className="h-3.5 w-3.5" />
                   <span>Especial Navidad · Para compartir</span>
                 </div>
-                <ChristmasReindeer className="h-11 w-11 sm:h-14 sm:w-14 christmas-peek-bob" />
-                <ChristmasElf className="h-11 w-11 sm:h-14 sm:w-14 christmas-peek-bob" />
+                <ChristmasReindeer className="sm:hidden h-10 w-10 christmas-peek-bob" />
+                <ChristmasElf className="sm:hidden h-10 w-10 christmas-peek-bob" />
               </div>
               <h1 className={`text-3xl sm:text-5xl font-black tracking-tight leading-[1.06] ${p.heroHeading}`}>
                 {mode === "dark" ? (
@@ -591,7 +591,7 @@ export function ChristmasStorefront({
         <div className="hidden sm:block fixed bottom-5 right-6 z-40 animate-in fade-in slide-in-from-bottom-3 duration-300">
           <Link
             href="/cart"
-            className={`flex items-center justify-between gap-4 rounded-2xl p-3.5 transition-all hover:brightness-110 active:scale-[0.98] ${p.floatCart}`}
+            className={`christmas-btn-flash flex items-center justify-between gap-4 rounded-2xl p-3.5 transition-all hover:brightness-110 active:scale-[0.98] ${p.floatCart}`}
           >
             <div className="flex items-center gap-3">
               <div className={`flex h-10 w-10 items-center justify-center rounded-xl border font-black text-sm ${p.floatCartBadge}`}>
@@ -653,56 +653,58 @@ function ChristmasProductCard({
   const isUnavailable = getBaseAvailableQuantity(product) < 1;
 
   return (
-      <div
-        onClick={onSelect}
-        className={`relative group cursor-pointer rounded-2xl border transition-all duration-200 flex flex-col justify-between overflow-hidden active:scale-[0.98] ${
-          offerSummary ? palette.cardPromo : palette.card
-        } ${isUnavailable ? "opacity-75" : ""}`}
-      >
-        <ChristmasSnowCap className="absolute top-0 left-0 right-0 h-2.5 z-10 opacity-85" />
-        <div className={`relative w-full aspect-square overflow-hidden ${palette.imgWrap}`}>
-        {product.imageUrl && product.showImage !== false ? (
-          <Image
-            src={product.imageUrl}
-            alt={product.name}
-            fill
-            className="object-cover group-hover:scale-105 transition-transform duration-300"
-            sizes="(max-width: 640px) 50vw, 300px"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center">
-            <ShoppingBag className="h-8 w-8 opacity-25" />
-          </div>
+    <div
+      onClick={onSelect}
+      className={`relative group cursor-pointer rounded-2xl border transition-all duration-200 flex flex-col justify-between overflow-hidden active:scale-[0.98] ${
+        offerSummary ? palette.cardPromo : palette.card
+      } ${isUnavailable ? "opacity-75" : ""}`}
+    >
+      <ChristmasSnowCap className="absolute top-0 left-0 right-0 h-2.5 z-10 opacity-90" />
+
+      {/* Fila superior de badges fuera del globo */}
+      <div className="relative z-10 flex min-h-[26px] items-center justify-between gap-1 px-2.5 pt-3">
+        {isUnavailable ? (
+          <span className="rounded-md bg-red-900/90 px-2 py-0.5 text-[9px] font-black uppercase text-white shadow-sm">
+            Agotado
+          </span>
+        ) : offerSummary ? (
+          <span className="promo-badge-flash inline-flex items-center gap-0.5 rounded-md bg-gradient-to-r from-red-700 to-amber-500 px-1.5 py-0.5 text-[9px] font-black uppercase text-white shadow-md">
+            <Flame className="h-2.5 w-2.5 fill-current" /> {offerSummary.badgeLabel}
+          </span>
+        ) : isCombo ? (
+          <span className="rounded-md bg-emerald-800/90 px-1.5 py-0.5 text-[9px] font-black uppercase text-amber-100 shadow-sm">
+            COMBO
+          </span>
+        ) : <span />}
+
+        {loyaltyEnabled && product.points > 0 && (
+          <span className="flex items-center gap-0.5 rounded-md border border-amber-400/50 bg-amber-400 px-1.5 py-0.5 text-[9px] font-black text-[#17261f] shadow-sm">
+            <Star className="h-2 w-2 fill-current" /> +{product.points}
+          </span>
         )}
+      </div>
 
-        <div className={`absolute inset-0 bg-gradient-to-t ${palette.imgOverlay} via-transparent to-transparent opacity-70`} />
-
-        <div className="absolute top-2 left-2 right-2 flex flex-wrap items-center justify-between gap-1 pointer-events-none">
-          {isUnavailable ? (
-            <span className="rounded-md bg-red-900/90 px-2 py-0.5 text-[9px] font-black uppercase text-white shadow-sm">
-              Agotado
-            </span>
-          ) : offerSummary ? (
-            <span className="promo-badge-flash inline-flex items-center gap-0.5 rounded-md bg-gradient-to-r from-red-700 to-amber-500 px-1.5 py-0.5 text-[9px] font-black uppercase text-white shadow-md">
-              <Flame className="h-2.5 w-2.5 fill-current" /> {offerSummary.badgeLabel}
-            </span>
-          ) : isCombo ? (
-            <span className="rounded-md bg-emerald-800/90 px-1.5 py-0.5 text-[9px] font-black uppercase text-amber-100 shadow-sm">
-              COMBO
-            </span>
-          ) : <span />}
-
-          {loyaltyEnabled && product.points > 0 && (
-            <span className="flex items-center gap-0.5 rounded-md border border-amber-400/50 bg-amber-400 px-1.5 py-0.5 text-[9px] font-black text-[#17261f] shadow-sm">
-              <Star className="h-2 w-2 fill-current" /> +{product.points}
-            </span>
+      {/* Globo circular de la imagen con gorrito calzado al arco */}
+      <div className="relative mx-auto mt-3.5 mb-1 w-[78%] aspect-square">
+        <SantaHatBadge className="absolute -top-4 left-1/2 -translate-x-[54%] w-[78%] h-auto -rotate-12 z-20" />
+        <div className={`relative w-full h-full overflow-hidden christmas-globe-shell ${palette.imgWrap}`}>
+          {product.imageUrl && product.showImage !== false ? (
+            <Image
+              src={product.imageUrl}
+              alt={product.name}
+              fill
+              className="object-cover group-hover:scale-105 transition-transform duration-300"
+              sizes="(max-width: 640px) 45vw, 260px"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center">
+              <ShoppingBag className="h-8 w-8 opacity-25" />
+            </div>
           )}
         </div>
-        <SantaHatBadge className="absolute bottom-1.5 right-1.5 w-7 h-7 rotate-12 opacity-95" />
-
         {product.availableDays && !isDailyProduct(product.availableDays) && (
-          <div className="absolute bottom-2 left-2">
-            <span className="rounded-md bg-emerald-950/90 px-1.5 py-0.5 text-[8px] font-black text-amber-200 border border-amber-400/30 shadow-md">
+          <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 z-20 whitespace-nowrap">
+            <span className="rounded-full bg-emerald-950/95 px-2 py-0.5 text-[8px] font-black text-amber-200 border border-amber-400/40 shadow-md">
               📅 {getProductBadgeLabel(product.availableDays)}
             </span>
           </div>
@@ -763,21 +765,24 @@ function ChristmasComboCard({
       className={`group cursor-pointer rounded-2xl border p-3.5 transition-all duration-200 flex flex-col justify-between relative overflow-hidden ${palette.comboCard} ${offerSummary ? "promo-card-glow" : ""} ${isUnavailable ? "opacity-75" : ""}`}
     >
       <ChristmasHollyCorner className="absolute top-1.5 right-1.5 w-6 h-6 opacity-90" />
-      <div className="flex gap-3">
-        <div className={`relative h-20 w-20 sm:h-24 sm:w-24 shrink-0 rounded-xl overflow-hidden border border-amber-500/25 ${palette.imgWrap}`}>
-          {combo.imageUrl && combo.showImage !== false ? (
-            <Image
-              src={combo.imageUrl}
-              alt={combo.name}
-              fill
-              className="object-cover group-hover:scale-105 transition-transform duration-300"
-              sizes="100px"
-            />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center">
-              <Gift className="h-7 w-7 text-amber-500/50" />
-            </div>
-          )}
+      <div className="flex gap-3 items-center">
+        <div className="relative h-20 w-20 sm:h-24 sm:w-24 shrink-0 mt-1">
+          <SantaHatBadge className="absolute -top-3.5 left-1/2 -translate-x-[54%] w-[78%] h-auto -rotate-12 z-20" />
+          <div className={`relative h-full w-full overflow-hidden christmas-globe-shell ${palette.imgWrap}`}>
+            {combo.imageUrl && combo.showImage !== false ? (
+              <Image
+                src={combo.imageUrl}
+                alt={combo.name}
+                fill
+                className="object-cover group-hover:scale-105 transition-transform duration-300"
+                sizes="100px"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center">
+                <Gift className="h-7 w-7 text-amber-500/50" />
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="flex-1 min-w-0">

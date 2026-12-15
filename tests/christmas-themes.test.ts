@@ -67,9 +67,12 @@ describe("Christmas store themes", () => {
     expect(decorationsTsx).toContain("ChristmasStringLights");
     expect(decorationsTsx).toContain("ChristmasReindeer");
     expect(decorationsTsx).toContain("ChristmasElf");
-    expect(decorationsTsx).toContain("ChristmasSnowfall");
+    expect(decorationsTsx).toContain("ChristmasSnowCanvas");
+    expect(decorationsTsx).toContain("SantaSleighFlyover");
+    expect(decorationsTsx).toContain("ChristmasForestSilhouette");
     expect(decorationsTsx).toContain("SantaHatBadge");
     expect(decorationsTsx).toContain("triggerChristmasConfetti");
+    expect(decorationsTsx).toContain("triggerChristmasSparkleFromEvent");
 
     expect(globalsCss).toContain('@import "./christmas-theme.css";');
     expect(globalsCss).toContain('[data-store-theme="nexo_navidad"] .checkout-page');

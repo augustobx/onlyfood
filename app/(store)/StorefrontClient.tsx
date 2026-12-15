@@ -23,13 +23,16 @@ import { StoreNoticeBoard } from "@/components/store/StoreNoticeBoard";
 import {
   ChristmasCandyDivider,
   ChristmasElf,
+  ChristmasForestSilhouette,
   ChristmasHangingBaubles,
   ChristmasHollyCorner,
   ChristmasReindeer,
   ChristmasSnowCap,
-  ChristmasSnowfall,
+  ChristmasSnowCanvas,
   SantaHatBadge,
+  SantaSleighFlyover,
   triggerChristmasConfetti,
+  triggerChristmasSparkleFromEvent,
 } from "@/components/store/ChristmasDecorations";
 import { isDarkStoreTheme, isNexoTheme } from "@/lib/store-themes";
 import { motion, AnimatePresence, Variants } from "framer-motion";
@@ -143,7 +146,12 @@ function ExpandableProductCard({ product, categoryProducts = [], loyaltyEnabled 
     toast.success("¡Agregado al carrito!", {
       description: `${quantity}x ${product.name}`,
     });
-    if (isChristmas) triggerChristmasConfetti();
+    if (isChristmas) {
+      triggerChristmasConfetti({
+        x: e.clientX > 0 ? e.clientX / window.innerWidth : 0.5,
+        y: e.clientY > 0 ? e.clientY / window.innerHeight : 0.72,
+      });
+    }
     resetForm();
   };
 
@@ -173,9 +181,9 @@ function ExpandableProductCard({ product, categoryProducts = [], loyaltyEnabled 
         className="p-4 flex gap-4 cursor-pointer relative items-center"
         onClick={handleToggleExpand}
       >
-        <div className="relative shrink-0">
+        <div className="relative shrink-0 mt-1">
           {isChristmas && (
-            <SantaHatBadge className="absolute -top-2.5 -left-2 w-7 h-7 -rotate-12 z-10" />
+            <SantaHatBadge className="absolute -top-3.5 left-1/2 -translate-x-[54%] w-[78%] h-auto -rotate-12 z-20" />
           )}
           <div className={`product-image w-24 h-24 relative rounded-xl flex-shrink-0 flex items-center justify-center overflow-hidden transition-[box-shadow] duration-300 ${isExpanded ? 'shadow-md ring-2 ring-orange-500 ring-offset-2' : ''} ${product.isCombo ? 'bg-purple-100' : 'bg-orange-100'}`}>
             {product.imageUrl && product.showImage ? (
@@ -281,8 +289,17 @@ function ExpandableProductCard({ product, categoryProducts = [], loyaltyEnabled 
                     {halfSiblings.map((sibling: any) => (
                       <div
                         key={sibling.id}
-                        className={`p-2 border rounded-xl text-center cursor-pointer transition-all ${secondHalf?.id === sibling.id ? 'border-orange-500 bg-orange-100 ring-2 ring-orange-500/50' : 'bg-white hover:bg-slate-50'}`}
-                        onClick={() => setSecondHalf(sibling)}
+                        className={`p-2 border rounded-xl text-center cursor-pointer transition-all ${
+                          secondHalf?.id === sibling.id
+                            ? isChristmas
+                              ? "christmas-option-active border-amber-400 bg-gradient-to-r from-red-50 to-amber-50 ring-2 ring-red-600/30"
+                              : 'border-orange-500 bg-orange-100 ring-2 ring-orange-500/50'
+                            : 'bg-white hover:bg-slate-50'
+                        }`}
+                        onClick={(e) => {
+                          setSecondHalf(sibling);
+                          if (isChristmas) triggerChristmasSparkleFromEvent(e);
+                        }}
                       >
                         <span className="block text-xs font-bold truncate">{sibling.name}</span>
                         <span className="block text-[10px] text-muted-foreground">+${(sibling.basePrice / 2).toLocaleString('es-AR')}</span>
@@ -302,23 +319,36 @@ function ExpandableProductCard({ product, categoryProducts = [], loyaltyEnabled 
                     {isChristmas && <span className="text-[10px] font-extrabold text-red-700">Destildá lo que no querés</span>}
                   </div>
                   <div className={`grid gap-2 p-3 border rounded-xl ${isChristmas ? "bg-[#fffdf8] border-emerald-900/15" : "bg-white"}`}>
-                    {product.ingredients.map((pi: any) => (
-                      <div key={pi.ingredient.id} className="flex items-center space-x-3">
-                        <Checkbox
-                          id={`ing-${product.id}-${pi.ingredient.id}`}
-                          defaultChecked={true}
-                          disabled={!pi.isRemovable}
-                          className={!pi.isRemovable ? 'opacity-50' : isChristmas ? 'data-[state=checked]:bg-[#14532d] data-[state=checked]:border-[#14532d]' : 'data-[state=checked]:bg-orange-500 data-[state=checked]:border-orange-500'}
-                          onCheckedChange={(c) => {
-                            if (!c) setRemovedIngredients(v => [...v, pi.ingredient.id]);
-                            else setRemovedIngredients(v => v.filter(x => x !== pi.ingredient.id));
-                          }}
-                        />
-                        <Label htmlFor={`ing-${product.id}-${pi.ingredient.id}`} className="text-sm cursor-pointer flex-1 py-1">
-                          {pi.ingredient.name}
-                        </Label>
-                      </div>
-                    ))}
+                    {product.ingredients.map((pi: any) => {
+                      const isRemoved = removedIngredients.includes(pi.ingredient.id);
+                      return (
+                        <div
+                          key={pi.ingredient.id}
+                          className={`flex items-center space-x-3 rounded-xl px-2 py-1 transition-all ${
+                            isChristmas
+                              ? isRemoved
+                                ? "bg-red-50/80 text-red-800"
+                                : "bg-emerald-50/70 text-[#143326]"
+                              : ""
+                          }`}
+                        >
+                          <Checkbox
+                            id={`ing-${product.id}-${pi.ingredient.id}`}
+                            defaultChecked={true}
+                            disabled={!pi.isRemovable}
+                            className={!pi.isRemovable ? 'opacity-50' : isChristmas ? 'data-[state=checked]:bg-[#14532d] data-[state=checked]:border-[#14532d]' : 'data-[state=checked]:bg-orange-500 data-[state=checked]:border-orange-500'}
+                            onCheckedChange={(c) => {
+                              if (!c) setRemovedIngredients(v => [...v, pi.ingredient.id]);
+                              else setRemovedIngredients(v => v.filter(x => x !== pi.ingredient.id));
+                              if (isChristmas) triggerChristmasSparkleFromEvent();
+                            }}
+                          />
+                          <Label htmlFor={`ing-${product.id}-${pi.ingredient.id}`} className={`text-sm cursor-pointer flex-1 py-1 font-medium ${isChristmas && isRemoved ? "line-through opacity-75" : ""}`}>
+                            {isChristmas && isRemoved ? `Sin ${pi.ingredient.name}` : pi.ingredient.name}
+                          </Label>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -326,10 +356,10 @@ function ExpandableProductCard({ product, categoryProducts = [], loyaltyEnabled 
               {/* Personalización de Combo (sin cambios) */}
               {product.isCombo && product.comboItemsConfig?.some((ci: any) => ci.product.ingredients?.length > 0 && ci.product.allowRemoveIngredients !== false) && (
                 <div className="space-y-3">
-                  <h4 className="font-bold text-sm text-purple-800 uppercase tracking-tight">Personalizar por dentro</h4>
+                  <h4 className={`font-bold text-sm uppercase tracking-tight ${isChristmas ? "text-[#143326]" : "text-purple-800"}`}>{isChristmas ? "🎁 Personalizá tu combo por dentro" : "Personalizar por dentro"}</h4>
                   {product.comboItemsConfig.filter((ci: any) => ci.product.ingredients?.length > 0 && ci.product.allowRemoveIngredients !== false).map((ci: any) => {
                     return (
-                      <div key={ci.id} className="bg-white p-3 border-l-4 border-purple-400 rounded-lg shadow-sm">
+                      <div key={ci.id} className={`bg-white p-3 border-l-4 rounded-lg shadow-sm ${isChristmas ? "border-red-600" : "border-purple-400"}`}>
                         <span className="font-bold text-xs uppercase text-slate-500 block mb-2">{ci.product.name} ({ci.pieces && ci.pieces > 0 ? `${ci.pieces} piezas` : `x${ci.quantity}`})</span>
                         <div className="grid gap-2 pl-1">
                           {ci.product.ingredients.map((pi: any) => (
@@ -338,13 +368,14 @@ function ExpandableProductCard({ product, categoryProducts = [], loyaltyEnabled 
                                 id={`cing-${ci.id}-${pi.ingredient.id}`}
                                 defaultChecked={true}
                                 disabled={!pi.isRemovable}
-                                className="w-4 h-4 data-[state=checked]:bg-purple-600 data-[state=checked]:border-purple-600"
+                                className={`w-4 h-4 ${isChristmas ? "data-[state=checked]:bg-[#14532d] data-[state=checked]:border-[#14532d]" : "data-[state=checked]:bg-purple-600 data-[state=checked]:border-purple-600"}`}
                                 onCheckedChange={(c) => {
                                   setComboRemovedIngredients(prev => {
                                     const arr = prev[ci.id] || [];
                                     if (!c) return { ...prev, [ci.id]: [...arr, pi.ingredient.id] };
                                     return { ...prev, [ci.id]: arr.filter(x => x !== pi.ingredient.id) };
-                                  })
+                                  });
+                                  if (isChristmas) triggerChristmasSparkleFromEvent();
                                 }}
                               />
                               <Label htmlFor={`cing-${ci.id}-${pi.ingredient.id}`} className="text-xs cursor-pointer"><span className="text-muted-foreground mr-1">Con</span>{pi.ingredient.name}</Label>
@@ -390,26 +421,28 @@ function ExpandableProductCard({ product, categoryProducts = [], loyaltyEnabled 
                             return (
                               <div
                                 key={ext.id}
-                                onClick={() => {
+                                onClick={(e) => {
                                   if (isSingle) {
                                     if (isAdded) {
                                       setAddedExtras((v: any[]) => v.filter((x: any) => (x.id || x.extraId) !== ext.id));
                                     } else {
                                       const filtered = addedExtras.filter((x: any) => (x.groupName || "Extras") !== groupName);
                                       setAddedExtras([...filtered, { ...ext, groupName }]);
+                                      if (isChristmas) triggerChristmasSparkleFromEvent(e);
                                     }
                                   } else {
                                     if (isAdded) {
                                       setAddedExtras((v: any[]) => v.filter((x: any) => (x.id || x.extraId) !== ext.id));
                                     } else {
                                       setAddedExtras((v: any[]) => [...v, { ...ext, groupName }]);
+                                      if (isChristmas) triggerChristmasSparkleFromEvent(e);
                                     }
                                   }
                                 }}
                                 className={`flex items-center justify-between p-2 rounded-lg cursor-pointer transition-colors border ${
                                   isAdded
                                     ? isChristmas
-                                      ? "bg-gradient-to-r from-red-50 to-amber-50 border-amber-400 text-[#143326] font-bold"
+                                      ? "christmas-option-active bg-gradient-to-r from-red-50 to-amber-50 border-amber-400 text-[#143326] font-bold"
                                       : isSingle ? 'bg-purple-50 border-purple-300 text-purple-950 font-bold' : 'bg-emerald-50 border-emerald-300 text-emerald-950 font-bold'
                                     : 'border-transparent hover:bg-slate-50 text-slate-700'
                                 }`}
@@ -456,7 +489,7 @@ function ExpandableProductCard({ product, categoryProducts = [], loyaltyEnabled 
                 <Button
                   disabled={isUnavailable}
                   onClick={handleAddToCart}
-                  className={`flex-1 h-14 rounded-full shadow-lg text-lg font-bold ${product.isCombo ? 'bg-purple-600 hover:bg-purple-700 shadow-purple-600/30' : 'bg-orange-500 hover:bg-orange-600 shadow-orange-500/30'}`}
+                  className={`flex-1 h-14 rounded-full shadow-lg text-lg font-bold ${isChristmas ? "christmas-btn-flash" : ""} ${product.isCombo ? 'bg-purple-600 hover:bg-purple-700 shadow-purple-600/30' : 'bg-orange-500 hover:bg-orange-600 shadow-orange-500/30'}`}
                 >
                   {isUnavailable ? "Sin stock" : livePromo && livePromo.amount > 0 ? (
                     <span className="flex items-center gap-2">
@@ -915,15 +948,17 @@ export function StorefrontClient({ categories, combos, loggedClient, config, pri
 
   return (
     <div className={`storefront min-h-screen pb-32 ${isNexo ? "nexo-storefront" : ""} ${isNexoChristmas ? "nexo-christmas-storefront" : ""}`} style={mainBackgroundStyles}>
-      {isNexoChristmas && <ChristmasSnowfall variant="light" />}
+      {isNexoChristmas && <ChristmasSnowCanvas variant="light" />}
 
-      {/* Header Banner (sin cambios) */}
+      {/* Header Banner */}
       <div className="store-hero bg-brand-primary pb-12 pt-12 px-4 rounded-b-[40px] shadow-sm mb-[-20px] relative z-0 border-b-4 overflow-hidden" style={{ borderColor: 'rgba(0,0,0,0.05)' }}>
         {isNexoChristmas && (
           <>
+            <SantaSleighFlyover />
+            <ChristmasForestSilhouette mode="dark" />
             <ChristmasHangingBaubles className="absolute top-0 left-3 sm:left-8 z-10" />
-            <ChristmasReindeer className="absolute bottom-2 left-2 sm:left-8 w-16 h-16 sm:w-24 sm:h-24 opacity-95 christmas-peek-bob z-10" />
-            <ChristmasElf className="absolute bottom-2 right-2 sm:right-8 w-16 h-16 sm:w-24 sm:h-24 opacity-95 christmas-peek-bob z-10" />
+            <ChristmasReindeer className="absolute bottom-3 left-2 sm:left-10 w-16 h-16 sm:w-24 sm:h-24 opacity-95 christmas-peek-bob z-[4]" />
+            <ChristmasElf className="absolute bottom-3 right-2 sm:right-10 w-16 h-16 sm:w-24 sm:h-24 opacity-95 christmas-peek-bob z-[4]" />
           </>
         )}
         {isNexo && <><span className="nexo-orb nexo-orb-one" /><span className="nexo-orb nexo-orb-two" /></>}
@@ -1052,9 +1087,9 @@ export function StorefrontClient({ categories, combos, loggedClient, config, pri
                   className="w-full p-5 flex items-center justify-between text-left focus:outline-none focus-visible:bg-slate-50 transition-colors"
                 >
                   <div className="flex items-center gap-4">
-                    <div className={`relative w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 ${isNexoChristmas ? "bg-red-100" : "bg-purple-100"}`}>
-                      {isNexoChristmas && <SantaHatBadge className="absolute -top-2.5 -left-2 w-7 h-7 -rotate-12 z-10" />}
-                      <Layers className={`w-6 h-6 ${isNexoChristmas ? "text-red-700" : "text-purple-600"}`} />
+                    <div className={`relative w-12 h-12 flex items-center justify-center flex-shrink-0 ${isNexoChristmas ? "rounded-full christmas-globe-shell bg-gradient-to-br from-red-600 to-red-800" : "rounded-2xl bg-purple-100"}`}>
+                      {isNexoChristmas && <SantaHatBadge className="absolute -top-3 left-1/2 -translate-x-[54%] w-10 h-auto -rotate-12 z-20" />}
+                      <Layers className={`w-6 h-6 ${isNexoChristmas ? "text-amber-200" : "text-purple-600"}`} />
                     </div>
                     <div>
                       <h2 className="text-xl font-black text-slate-800 tracking-tight">{isNexoChristmas ? "🎁 Promos y Combos Navideños" : "Promos y Combos"}</h2>
@@ -1097,9 +1132,9 @@ export function StorefrontClient({ categories, combos, loggedClient, config, pri
                   className="w-full p-5 flex items-center justify-between text-left focus:outline-none focus-visible:bg-slate-50 transition-colors"
                 >
                   <div className="flex items-center gap-4">
-                    <div className={`relative w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 ${isNexoChristmas ? (catIdx % 2 === 0 ? "bg-emerald-100" : "bg-red-100") : "bg-orange-100"}`}>
-                      {isNexoChristmas && <SantaHatBadge className="absolute -top-2.5 -left-2 w-7 h-7 -rotate-12 z-10" />}
-                      <span className={`font-bold font-mono text-lg ${isNexoChristmas ? (catIdx % 2 === 0 ? "text-emerald-900" : "text-red-800") : "text-orange-600"}`}>{category.name.charAt(0)}</span>
+                    <div className={`relative w-12 h-12 flex items-center justify-center flex-shrink-0 ${isNexoChristmas ? (catIdx % 2 === 0 ? "rounded-full christmas-globe-shell bg-gradient-to-br from-emerald-700 to-emerald-950" : "rounded-full christmas-globe-shell bg-gradient-to-br from-red-600 to-red-900") : "rounded-2xl bg-orange-100"}`}>
+                      {isNexoChristmas && <SantaHatBadge className="absolute -top-3 left-1/2 -translate-x-[54%] w-10 h-auto -rotate-12 z-20" />}
+                      <span className={`font-bold font-mono text-lg ${isNexoChristmas ? "text-amber-100" : "text-orange-600"}`}>{category.name.charAt(0)}</span>
                     </div>
                     <div>
                       <h2 className="text-xl font-black text-slate-800 tracking-tight">{category.name}</h2>
@@ -1148,10 +1183,10 @@ export function StorefrontClient({ categories, combos, loggedClient, config, pri
           >
             <div className="max-w-xl mx-auto pointer-events-auto">
               <Link href="/cart">
-                <Button className="w-full h-16 rounded-[2rem] bg-brand-primary hover:bg-black text-white shadow-2xl flex items-center justify-between px-6 text-lg group border-2 border-transparent">
+                <Button className={`w-full h-16 rounded-[2rem] bg-brand-primary hover:bg-black text-white shadow-2xl flex items-center justify-between px-6 text-lg group border-2 border-transparent ${isNexoChristmas ? "christmas-btn-flash" : ""}`}>
                   <div className="flex items-center gap-3">
                     <div className="relative">
-                      {isNexoChristmas && <SantaHatBadge className="absolute -top-3 -left-2 w-6 h-6 -rotate-12 z-20" />}
+                      {isNexoChristmas && <SantaHatBadge className="absolute -top-3 left-1/2 -translate-x-[54%] w-7 h-auto -rotate-12 z-20" />}
                       <ShoppingBag className="w-6 h-6 text-white" />
                       <span className="absolute -top-2 -right-2 bg-yellow-400 text-black text-[10px] w-5 h-5 flex items-center justify-center rounded-full font-bold shadow-sm">{items.reduce((acc, i) => acc + i.quantity, 0)}</span>
                     </div>

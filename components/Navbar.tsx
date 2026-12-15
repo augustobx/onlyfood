@@ -45,13 +45,13 @@ export function Navbar({ config }: { config?: any }) {
           <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-4 md:px-8">
             <Link href="/" className="flex min-w-0 items-center gap-3">
               {config?.logoUrl ? (
-                <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-white shadow-lg" style={{ background: isNexoChristmas ? "linear-gradient(135deg, #14532d, #b91c1c)" : `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})` }}>
-                  {isNexoChristmas && <SantaHatBadge className="absolute -top-3 -left-2.5 w-7 h-7 -rotate-12 z-10" />}
-                  <img src={config.logoUrl} alt={appName} className="h-full w-full rounded-2xl object-cover" />
+                <span className={`relative flex h-10 w-10 shrink-0 items-center justify-center text-white shadow-lg ${isNexoChristmas ? "rounded-full christmas-globe-shell" : "rounded-2xl"}`} style={{ background: isNexoChristmas ? "linear-gradient(135deg, #14532d, #b91c1c)" : `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})` }}>
+                  {isNexoChristmas && <SantaHatBadge className="absolute -top-3 left-1/2 -translate-x-[54%] w-9 h-auto -rotate-12 z-20" />}
+                  <img src={config.logoUrl} alt={appName} className={`h-full w-full object-cover ${isNexoChristmas ? "rounded-full" : "rounded-2xl"}`} />
                 </span>
               ) : isNexoChristmas ? (
-                <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#14532d] to-[#b91c1c] text-amber-200 shadow-lg">
-                  <SantaHatBadge className="absolute -top-3 -left-2.5 w-7 h-7 -rotate-12 z-10" />
+                <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full christmas-globe-shell bg-gradient-to-br from-[#14532d] to-[#b91c1c] text-amber-200 shadow-lg">
+                  <SantaHatBadge className="absolute -top-3 left-1/2 -translate-x-[54%] w-9 h-auto -rotate-12 z-20" />
                   <span className="text-lg">🎄</span>
                 </span>
               ) : null}

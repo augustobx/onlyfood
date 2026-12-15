@@ -38,6 +38,7 @@ import {
   ChristmasHollyCorner,
   SantaHatBadge,
   triggerChristmasConfetti,
+  triggerChristmasSparkleFromEvent,
 } from "./ChristmasDecorations";
 
 interface ProductCustomizerModalProps {
@@ -171,7 +172,7 @@ export function ProductCustomizerModal({
     });
   };
 
-  const handleAddToCart = () => {
+  const handleAddToCart = (event?: React.MouseEvent) => {
     if (product.onlyHalf && !secondHalf) {
       toast.error("Por favor seleccioná la otra mitad");
       return;
@@ -192,7 +193,16 @@ export function ProductCustomizerModal({
     toast.success(`¡Agregado al pedido!`, {
       description: `${quantity}x ${product.name} ($${totalPrice.toLocaleString("es-AR")})`,
     });
-    if (isChristmas) triggerChristmasConfetti();
+    if (isChristmas) {
+      triggerChristmasConfetti(
+        event && event.clientX > 0
+          ? {
+              x: event.clientX / window.innerWidth,
+              y: event.clientY / window.innerHeight,
+            }
+          : undefined
+      );
+    }
 
     onClose();
   };
@@ -451,12 +461,23 @@ export function ProductCustomizerModal({
                     <button
                       key={item.ingredientId || ing.id}
                       type="button"
-                      onClick={() => toggleRemovedIngredient(item.ingredientId || ing.id)}
+                      onClick={(e) => {
+                        toggleRemovedIngredient(item.ingredientId || ing.id);
+                        if (isChristmas) triggerChristmasSparkleFromEvent(e);
+                      }}
                       className={`px-2.5 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1 border ${
                         isRemoved
-                          ? isSushi
+                          ? isChristmasDark
+                            ? "christmas-option-active bg-rose-500/20 border-rose-400/50 text-rose-200 line-through"
+                            : isChristmasLight
+                            ? "christmas-option-active bg-red-50 border-red-300 text-red-700 line-through"
+                            : isSushi
                             ? "bg-rose-500/20 border-rose-500/40 text-rose-300 line-through"
                             : "bg-red-500/20 border-red-500 text-red-400 line-through"
+                          : isChristmasDark
+                          ? "bg-[#0d2019] border-amber-400/25 text-emerald-100 hover:border-amber-400/60"
+                          : isChristmasLight
+                          ? "bg-emerald-50/70 border-emerald-900/20 text-[#143326] hover:border-emerald-700"
                           : isSushi
                           ? "bg-[#0c1017] border-white/10 text-slate-200 hover:border-amber-500/40 hover:text-white"
                           : isDark
@@ -507,14 +528,25 @@ export function ProductCustomizerModal({
                           <button
                             key={extra.id}
                             type="button"
-                            onClick={() => handleSelectExtra(extra, group.isSingle, group.groupName)}
+                            onClick={(e) => {
+                              handleSelectExtra(extra, group.isSingle, group.groupName);
+                              if (isChristmas && !isSelected) triggerChristmasSparkleFromEvent(e);
+                            }}
                             className={`p-2.5 rounded-xl text-left border text-xs font-bold transition-all flex items-center justify-between active:scale-[0.98] ${
                               isSelected
-                                ? isSushi
+                                ? isChristmasDark
+                                  ? "christmas-option-active border-amber-400 bg-amber-500/20 text-amber-200 ring-1 ring-amber-400/50"
+                                  : isChristmasLight
+                                  ? "christmas-option-active border-amber-500 bg-gradient-to-r from-red-50 to-amber-50 text-[#143326] ring-1 ring-red-600/30"
+                                  : isSushi
                                   ? "border-amber-400 bg-amber-500/20 text-amber-300 ring-1 ring-amber-500/40"
                                   : group.isSingle
                                   ? "border-purple-500 bg-purple-500/15 text-purple-300 ring-1 ring-purple-500/40"
                                   : "border-emerald-500 bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/40"
+                                : isChristmasDark
+                                ? "border-amber-400/20 bg-[#0d2019] text-emerald-100/85 hover:border-amber-400/45"
+                                : isChristmasLight
+                                ? "border-emerald-900/15 bg-white text-[#173327] hover:border-red-700/40"
                                 : isSushi
                                 ? "border-white/10 bg-[#0c1017] text-slate-300 hover:border-white/20 hover:text-white"
                                 : isDark
@@ -655,8 +687,8 @@ export function ProductCustomizerModal({
           {/* Botón Agregar */}
           <Button
             type="button"
-            onClick={handleAddToCart}
-            className={`flex-1 h-12 font-black text-xs sm:text-sm text-white transition-all active:scale-[0.98] ${
+            onClick={(e) => handleAddToCart(e)}
+            className={`flex-1 h-12 font-black text-xs sm:text-sm text-white transition-all active:scale-[0.98] ${isChristmas ? "christmas-btn-flash" : ""} ${
               isArcade
                 ? "rounded-none border-2 border-yellow-200 bg-fuchsia-600 shadow-[4px_4px_0_#32f5ff]"
                 : isComic
