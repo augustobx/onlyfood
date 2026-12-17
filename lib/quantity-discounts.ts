@@ -20,6 +20,14 @@ export type DiscountableCartItem = {
   isReward?: boolean;
 };
 
+export type ItemPromoAllocation = {
+  itemIndex: number;
+  productId: string;
+  units: number;
+  amount: number;
+  ruleNames: string[];
+};
+
 export type AppliedQuantityDiscount = {
   ruleId: string;
   name: string;
@@ -30,10 +38,12 @@ export type AppliedQuantityDiscount = {
   qualifyingUnits: number;
   amount: number;
   appliedRules?: AppliedQuantityDiscount[];
+  itemAllocations?: ItemPromoAllocation[];
 };
 
 type UnitSlot = {
   slotIndex: number;
+  itemIndex: number;
   productId: string;
   price: number;
 };
@@ -50,7 +60,12 @@ function isValidRule(rule: QuantityDiscountRule): rule is QuantityDiscountRule &
 function evaluateRuleOnSlots(
   rule: QuantityDiscountRule & { type: QuantityDiscountType },
   availableSlots: UnitSlot[],
-): { applied: AppliedQuantityDiscount; consumedIndices: number[]; savingPerUnit: number } | null {
+): {
+  applied: AppliedQuantityDiscount;
+  consumedIndices: number[];
+  savingPerUnit: number;
+  slotAllocations: Array<{ itemIndex: number; productId: string; amount: number }>;
+} | null {
   const eligibleProducts = new Set(rule.productIds);
   const matching = availableSlots
     .filter((slot) => eligibleProducts.has(slot.productId) && slot.price >= 0)
@@ -76,6 +91,27 @@ function evaluateRuleOnSlots(
   const amount = roundMoney(Math.min(rawAmount, qualifyingSubtotal));
   if (amount <= 0) return null;
 
+  const slotAllocations: Array<{ itemIndex: number; productId: string; amount: number }> = [];
+  let distributed = 0;
+  chosen.forEach((slot, idx) => {
+    const isLast = idx === chosen.length - 1;
+    const share = isLast
+      ? roundMoney(Math.max(0, amount - distributed))
+      : roundMoney(
+          rule.type === "PERCENT"
+            ? Math.min(slot.price, slot.price * (rule.value / 100))
+            : qualifyingSubtotal > 0
+              ? amount * (slot.price / qualifyingSubtotal)
+              : 0,
+        );
+    distributed = roundMoney(distributed + share);
+    slotAllocations.push({
+      itemIndex: slot.itemIndex,
+      productId: slot.productId,
+      amount: Math.max(0, share),
+    });
+  });
+
   return {
     applied: {
       ruleId: rule.id,
@@ -89,6 +125,7 @@ function evaluateRuleOnSlots(
     },
     consumedIndices: chosen.map((slot) => slot.slotIndex),
     savingPerUnit: amount / qualifyingUnits,
+    slotAllocations,
   };
 }
 
@@ -96,10 +133,11 @@ function solveGreedy(
   slots: UnitSlot[],
   rules: Array<QuantityDiscountRule & { type: QuantityDiscountType }>,
   mode: "TOTAL" | "PER_UNIT",
-): { applied: AppliedQuantityDiscount[]; totalAmount: number; topPriority: number } {
+): { applied: AppliedQuantityDiscount[]; totalAmount: number; topPriority: number; itemAllocations: ItemPromoAllocation[] } {
   let remaining = slots;
   const usedRuleIds = new Set<string>();
   const applied: AppliedQuantityDiscount[] = [];
+  const itemMap = new Map<number, ItemPromoAllocation>();
   let totalAmount = 0;
   let topPriority = Number.NEGATIVE_INFINITY;
 
@@ -131,11 +169,34 @@ function solveGreedy(
     totalAmount = roundMoney(totalAmount + winner.applied.amount);
     topPriority = Math.max(topPriority, winner.rule.priority ?? 0);
 
+    for (const alloc of winner.slotAllocations) {
+      if (alloc.amount <= 0) continue;
+      const prev = itemMap.get(alloc.itemIndex);
+      if (prev) {
+        prev.units += 1;
+        prev.amount = roundMoney(prev.amount + alloc.amount);
+        if (!prev.ruleNames.includes(winner.rule.name)) prev.ruleNames.push(winner.rule.name);
+      } else {
+        itemMap.set(alloc.itemIndex, {
+          itemIndex: alloc.itemIndex,
+          productId: alloc.productId,
+          units: 1,
+          amount: roundMoney(alloc.amount),
+          ruleNames: [winner.rule.name],
+        });
+      }
+    }
+
     const consumedSet = new Set(winner.consumedIndices);
     remaining = remaining.filter((slot) => !consumedSet.has(slot.slotIndex));
   }
 
-  return { applied, totalAmount, topPriority };
+  return {
+    applied,
+    totalAmount,
+    topPriority,
+    itemAllocations: Array.from(itemMap.values()).sort((a, b) => a.itemIndex - b.itemIndex),
+  };
 }
 
 /**
@@ -153,14 +214,14 @@ export function calculateBestQuantityDiscount(
 
   const slots: UnitSlot[] = [];
   let slotIndex = 0;
-  for (const item of items) {
-    if (item.isReward || item.quantity <= 0 || item.unitPrice <= 0) continue;
+  items.forEach((item, itemIndex) => {
+    if (item.isReward || item.quantity <= 0 || item.unitPrice <= 0) return;
     const price = item.basePrice !== undefined ? Math.max(0, item.basePrice) : item.unitPrice;
-    if (price <= 0) continue;
+    if (price <= 0) return;
     for (let i = 0; i < item.quantity; i++) {
-      slots.push({ slotIndex: slotIndex++, productId: item.productId, price });
+      slots.push({ slotIndex: slotIndex++, itemIndex, productId: item.productId, price });
     }
-  }
+  });
   if (slots.length === 0) return null;
 
   const byTotal = solveGreedy(slots, validRules, "TOTAL");
@@ -175,6 +236,7 @@ export function calculateBestQuantityDiscount(
     return {
       ...best.applied[0],
       appliedRules: [best.applied[0]],
+      itemAllocations: best.itemAllocations,
     };
   }
 
@@ -189,5 +251,6 @@ export function calculateBestQuantityDiscount(
     qualifyingUnits: best.applied.reduce((sum, rule) => sum + rule.qualifyingUnits, 0),
     amount: best.totalAmount,
     appliedRules: best.applied,
+    itemAllocations: best.itemAllocations,
   };
 }

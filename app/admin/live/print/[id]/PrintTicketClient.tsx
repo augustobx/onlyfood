@@ -5,6 +5,7 @@ import { countOrderPatties, formatPattyCount } from "@/lib/patty-count";
 import { countOrderBuns } from "@/lib/bun-count";
 import { burgerAssemblyLines } from "@/lib/burger-ticket";
 import { assemblyWarnings, burgerPrintName } from "@/lib/thermal-ticket-format";
+import { formatOrderPaymentLabel, getOrderFinancialBreakdown } from "@/lib/order-pricing-breakdown";
 
 function TicketLogo({ src, appName }: { src: string; appName: string }) {
   return (
@@ -30,6 +31,7 @@ export function PrintTicketClient({ order, config, ticketKind = "ALL" }: { order
     ? countOrderPatties(order.items, config.kitchenPattyKeywords)
     : null;
   const bunCount = countOrderBuns(order.items, config?.kitchenPattyKeywords);
+  const financial = getOrderFinancialBreakdown(order, config?.deliveryCost);
 
   useEffect(() => {
     let cancelled = false;
@@ -233,43 +235,76 @@ export function PrintTicketClient({ order, config, ticketKind = "ALL" }: { order
           </div>
 
           <div className="mb-4 space-y-2 border-y border-dashed border-black py-2">
-            {order.items.map((item: any, index: number) => (
-              <div key={index} className="mb-2">
-                <div className="flex justify-between font-bold">
-                  <span>{item.quantity}x {item.product.name}</span>
-                  <span>${item.subtotal.toLocaleString("es-AR")}</span>
-                </div>
-                {item.comboItems?.length > 0 && (
-                  <div className="pl-3 text-[11px] text-slate-700">
-                    {item.comboItems.map((ci: any, cidx: number) => (
-                      <div key={cidx}>
-                        • {ci.pieces && ci.pieces > 0 ? `${ci.pieces} piezas` : `${ci.quantity}x`} {ci.product.name}
-                      </div>
-                    ))}
+            {order.items.map((item: any, index: number) => {
+              const itemPromo = financial.itemPromos[index];
+              const hasPromo = Boolean(itemPromo && itemPromo.promoAmount > 0);
+              return (
+                <div key={index} className="mb-2">
+                  <div className="flex justify-between font-bold gap-2">
+                    <span>{item.quantity}x {item.product.name}</span>
+                    <span className="text-right whitespace-nowrap">
+                      {hasPromo && (
+                        <span className="mr-1 line-through opacity-60 text-[10px]">
+                          ${itemPromo.grossSubtotal.toLocaleString("es-AR")}
+                        </span>
+                      )}
+                      <span>${(hasPromo ? itemPromo.netSubtotal : item.subtotal).toLocaleString("es-AR")}</span>
+                    </span>
                   </div>
-                )}
-                {item.addedExtras?.length > 0 && (
-                  <div className="pl-4 text-[10px]">+ {item.addedExtras.map((extra: any) => extra.extra.name).join(", ")}</div>
-                )}
-                {item.removedIngredients?.length > 0 && (
-                  <div className="pl-4 text-[10px]">- SIN: {item.removedIngredients.map((ingredient: any) => ingredient.ingredient.name).join(", ")}</div>
-                )}
-              </div>
-            ))}
+                  {hasPromo && (
+                    <div className="pl-2 text-[10px] font-bold">
+                      ★ {itemPromo.ruleNames.length ? itemPromo.ruleNames.join(" + ") : "Promo aplicada"} (-${itemPromo.promoAmount.toLocaleString("es-AR")})
+                    </div>
+                  )}
+                  {item.comboItems?.length > 0 && (
+                    <div className="pl-3 text-[11px] text-slate-700">
+                      {item.comboItems.map((ci: any, cidx: number) => (
+                        <div key={cidx}>
+                          • {ci.pieces && ci.pieces > 0 ? `${ci.pieces} piezas` : `${ci.quantity}x`} {ci.product.name}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {item.addedExtras?.length > 0 && (
+                    <div className="pl-4 text-[10px]">+ {item.addedExtras.map((extra: any) => extra.extra.name).join(", ")}</div>
+                  )}
+                  {item.removedIngredients?.length > 0 && (
+                    <div className="pl-4 text-[10px]">- SIN: {item.removedIngredients.map((ingredient: any) => ingredient.ingredient.name).join(", ")}</div>
+                  )}
+                </div>
+              );
+            })}
           </div>
 
           <div className="mb-4 space-y-1 text-sm">
             <div className="flex justify-between">
               <span>Productos:</span>
-              <span>${order.items.reduce((sum: number, item: any) => sum + item.subtotal, 0).toLocaleString("es-AR")}</span>
+              <span>${financial.itemsSubtotal.toLocaleString("es-AR")}</span>
             </div>
-            {order.quantityDiscountAmount > 0 && <div className="flex justify-between font-bold"><span>Promos y ofertas:</span><span>-${order.quantityDiscountAmount.toLocaleString("es-AR")}</span></div>}
+            {financial.promoRules.map((rule) => (
+              <div key={rule.ruleId} className="flex justify-between font-bold">
+                <span>Promo ({rule.name}):</span>
+                <span>-${rule.amount.toLocaleString("es-AR")}</span>
+              </div>
+            ))}
+            {financial.otherSavings > 0 && (
+              <div className="flex justify-between font-bold">
+                <span>Otros desc. / cupones:</span>
+                <span>-${financial.otherSavings.toLocaleString("es-AR")}</span>
+              </div>
+            )}
+            {order.needsDelivery && financial.deliveryCost > 0 && (
+              <div className="flex justify-between">
+                <span>Envío:</span>
+                <span>${financial.deliveryCost.toLocaleString("es-AR")}</span>
+              </div>
+            )}
             <div className="flex justify-between border-t border-black pt-1 text-base font-black">
               <span>TOTAL:</span>
               <span>${order.total.toLocaleString("es-AR")}</span>
             </div>
             <p className="mt-2 border border-black p-1 text-center text-[10px] font-bold">
-              {order.paymentMethod === "CASH" ? (order.paymentStatus === "PAID" ? "PAGADO EN EFECTIVO" : "A COBRAR EN EFECTIVO") : order.paymentMethod === "ADMIN" ? "PAGADO EN MOSTRADOR" : "PAGADO VÍA MERCADOPAGO"}
+              {formatOrderPaymentLabel(order, "COUNTER_HTML")}
             </p>
           </div>
 

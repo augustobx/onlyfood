@@ -191,7 +191,7 @@ export function ProductCustomizerModal({
     });
 
     toast.success(`¡Agregado al pedido!`, {
-      description: `${quantity}x ${product.name} ($${totalPrice.toLocaleString("es-AR")})`,
+      description: `${quantity}x ${product.name} ($${(livePromo && livePromo.amount > 0 ? finalPreviewTotal : totalPrice).toLocaleString("es-AR")})`,
     });
     if (isChristmas) {
       triggerChristmasConfetti(

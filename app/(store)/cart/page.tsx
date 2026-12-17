@@ -290,7 +290,11 @@ export default function CartPage() {
       {/* Items */}
       <div className="space-y-2.5">
         <AnimatePresence>
-          {items.map((item) => (
+          {items.map((item, idx) => {
+            const promoAlloc = quantityDiscount?.itemAllocations?.find((a) => a.itemIndex === idx);
+            const hasItemPromo = Boolean(promoAlloc && promoAlloc.amount > 0 && !item.isReward);
+            const netItemSubtotal = hasItemPromo ? Math.max(0, item.subtotal - promoAlloc!.amount) : item.subtotal;
+            return (
             <motion.div
               layout
               initial={{ opacity: 0, y: 15 }}
@@ -319,10 +323,23 @@ export default function CartPage() {
                       <span className="font-black text-xs text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
                         🎁 GRATIS
                       </span>
+                    ) : hasItemPromo ? (
+                      <div className="text-right whitespace-nowrap shrink-0">
+                        <span className={`block text-[10px] font-bold line-through opacity-60 ${t.mutedText}`}>
+                          ${item.subtotal.toLocaleString('es-AR')}
+                        </span>
+                        <p className={`font-black text-sm ${t.accent}`}>${netItemSubtotal.toLocaleString('es-AR')}</p>
+                      </div>
                     ) : (
                       <p className={`font-black text-sm whitespace-nowrap ${t.accent}`}>${item.subtotal.toLocaleString('es-AR')}</p>
                     )}
                   </div>
+
+                  {hasItemPromo && (
+                    <span className={`mt-1 inline-block text-[9px] font-black px-1.5 py-0.5 rounded ${t.tag.green}`}>
+                      🔥 {promoAlloc!.ruleNames.join(" + ")} (-${promoAlloc!.amount.toLocaleString("es-AR")})
+                    </span>
+                  )}
 
                   {item.quantity > 1 && !item.isReward && (
                     <p className={`text-[10px] font-medium ${t.mutedText} mt-0.5`}>${item.unitPrice.toLocaleString('es-AR')} c/u</p>
@@ -376,7 +393,8 @@ export default function CartPage() {
                 </div>
               </div>
             </motion.div>
-          ))}
+            );
+          })}
         </AnimatePresence>
       </div>
 

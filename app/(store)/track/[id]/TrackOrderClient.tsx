@@ -36,6 +36,7 @@ import { PushPrompt } from "./PushPrompt";
 import { orderHelpText } from "@/lib/order-status-guidance";
 import { realOrderEvents } from "@/lib/pwa-order-history";
 import { isPendingTransfer, transferReceiptUrl } from "@/lib/transfer-payment";
+import { getOrderFinancialBreakdown } from "@/lib/order-pricing-breakdown";
 
 interface TrackOrderClientProps {
   order: any;
@@ -384,6 +385,7 @@ export function TrackOrderClient({ order, relatedOrders = [], config, deliveryCo
   const dateInfo = parseDeliveryDate(order);
   const isCancelled = order.status === "CANCELLED";
   const pendingTransfer = isPendingTransfer(order);
+  const financial = getOrderFinancialBreakdown(order, deliveryCost);
   const transfer = order.paymentMethod === "TRANSFER" && order.transferInstructions && typeof order.transferInstructions === "object" ? order.transferInstructions : null;
   const transferAmount = typeof transfer?.total === "number" ? transfer.total : order.total;
   const receiptLink = transfer ? transferReceiptUrl(transfer.whatsapp || "", order.id, transferAmount) : null;
@@ -887,85 +889,87 @@ export function TrackOrderClient({ order, relatedOrders = [], config, deliveryCo
 
           {/* Items list */}
           <div className="divide-y divide-white/10 border rounded-2xl overflow-hidden border-white/10">
-            {order.items.map((item: any) => (
-              <div key={item.id} className={`p-3.5 sm:p-4 flex justify-between gap-3 ${s.cardInner}`}>
-                <div className="min-w-0 flex-1">
-                  <div className={`font-bold text-sm leading-snug ${s.heading}`}>
-                    {item.quantity}x {item.product.name}
+            {order.items.map((item: any, idx: number) => {
+              const itemPromo = financial.itemPromos[idx];
+              const hasPromo = Boolean(itemPromo && itemPromo.promoAmount > 0);
+              return (
+                <div key={item.id || idx} className={`p-3.5 sm:p-4 flex justify-between gap-3 ${s.cardInner}`}>
+                  <div className="min-w-0 flex-1">
+                    <div className={`font-bold text-sm leading-snug ${s.heading}`}>
+                      {item.quantity}x {item.product.name}
+                    </div>
+
+                    {hasPromo && (
+                      <span className="mt-1 inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-black text-emerald-500">
+                        🔥 {itemPromo.ruleNames.length ? itemPromo.ruleNames.join(" + ") : "Promo"} (-${itemPromo.promoAmount.toLocaleString("es-AR")})
+                      </span>
+                    )}
+
+                    {item.addedExtras && item.addedExtras.length > 0 && (
+                      <div className="text-xs mt-1 space-y-0.5">
+                        {item.addedExtras.map((ex: any) => (
+                          <span key={ex.extraId || ex.id} className="block text-emerald-400 font-medium">
+                            + {ex.extra?.name || ex.name}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    {item.removedIngredients && item.removedIngredients.length > 0 && (
+                      <div className={`text-xs italic mt-0.5 ${s.mutedText}`}>
+                        Sin algunos ingredientes
+                      </div>
+                    )}
+
+                    {item.notes && (
+                      <p className={`text-xs italic mt-1 p-1.5 rounded-lg border ${s.cardInner} ${s.mutedText}`}>
+                        "{item.notes}"
+                      </p>
+                    )}
                   </div>
 
-                  {item.addedExtras && item.addedExtras.length > 0 && (
-                    <div className="text-xs mt-1 space-y-0.5">
-                      {item.addedExtras.map((ex: any) => (
-                        <span key={ex.extraId || ex.id} className="block text-emerald-400 font-medium">
-                          + {ex.extra?.name || ex.name}
+                  <div className={`font-black text-sm whitespace-nowrap self-start text-right ${s.heading}`}>
+                    {hasPromo ? (
+                      <div className="flex flex-col items-end">
+                        <span className={`text-[11px] font-semibold line-through opacity-60 ${s.subtext}`}>
+                          ${itemPromo.grossSubtotal.toLocaleString("es-AR")}
                         </span>
-                      ))}
-                    </div>
-                  )}
-
-                  {item.removedIngredients && item.removedIngredients.length > 0 && (
-                    <div className={`text-xs italic mt-0.5 ${s.mutedText}`}>
-                      Sin algunos ingredientes
-                    </div>
-                  )}
-
-                  {item.notes && (
-                    <p className={`text-xs italic mt-1 p-1.5 rounded-lg border ${s.cardInner} ${s.mutedText}`}>
-                      "{item.notes}"
-                    </p>
-                  )}
+                        <span className="text-emerald-500">
+                          ${itemPromo.netSubtotal.toLocaleString("es-AR")}
+                        </span>
+                      </div>
+                    ) : (
+                      `$${item.subtotal.toLocaleString("es-AR")}`
+                    )}
+                  </div>
                 </div>
-
-                <div className={`font-black text-sm whitespace-nowrap self-start ${s.heading}`}>
-                  ${item.subtotal.toLocaleString("es-AR")}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* Totals breakdown */}
           <div className="space-y-1.5 pt-2 text-xs">
-            {(() => {
-              const itemsSubtotal = (order.items || []).reduce((sum: number, item: any) => sum + Number(item.subtotal || 0), 0);
-              const promoSavings = Number(order.quantityDiscountAmount || 0);
-              const appliedRules = Array.isArray(order.discountDetails?.appliedRules) ? order.discountDetails.appliedRules : null;
-              const otherSavings = Math.max(0, Math.round((itemsSubtotal - promoSavings - (order.total - deliveryCost)) * 100) / 100);
-              return (
-                <>
-                  <div className={`flex justify-between font-medium ${s.subtext}`}>
-                    <span>Subtotal productos</span>
-                    <span>${itemsSubtotal.toLocaleString("es-AR")}</span>
-                  </div>
-                  {promoSavings > 0 && (
-                    appliedRules?.length ? (
-                      appliedRules.map((rule: any) => (
-                        <div key={rule.ruleId || rule.name} className="flex justify-between font-bold text-emerald-500">
-                          <span>🔥 {rule.name}</span>
-                          <span>-${Number(rule.amount || 0).toLocaleString("es-AR")}</span>
-                        </div>
-                      ))
-                    ) : (
-                      <div className="flex justify-between font-bold text-emerald-500">
-                        <span>🔥 {order.discountDetails?.name || "Promos y ofertas"}</span>
-                        <span>-${promoSavings.toLocaleString("es-AR")}</span>
-                      </div>
-                    )
-                  )}
-                  {otherSavings > 0.5 && (
-                    <div className="flex justify-between font-bold text-emerald-500">
-                      <span>Otros descuentos / cupones</span>
-                      <span>-${otherSavings.toLocaleString("es-AR")}</span>
-                    </div>
-                  )}
-                </>
-              );
-            })()}
+            <div className={`flex justify-between font-medium ${s.subtext}`}>
+              <span>Subtotal productos</span>
+              <span>${financial.itemsSubtotal.toLocaleString("es-AR")}</span>
+            </div>
+            {financial.promoRules.map((rule) => (
+              <div key={rule.ruleId} className="flex justify-between font-bold text-emerald-500">
+                <span>🔥 {rule.name}</span>
+                <span>-${rule.amount.toLocaleString("es-AR")}</span>
+              </div>
+            ))}
+            {financial.otherSavings > 0 && (
+              <div className="flex justify-between font-bold text-emerald-500">
+                <span>Otros descuentos / cupones</span>
+                <span>-${financial.otherSavings.toLocaleString("es-AR")}</span>
+              </div>
+            )}
 
-            {order.needsDelivery && deliveryCost > 0 && (
+            {order.needsDelivery && financial.deliveryCost > 0 && (
               <div className={`flex justify-between font-medium ${s.subtext}`}>
                 <span>Costo de envío</span>
-                <span>${deliveryCost.toLocaleString("es-AR")}</span>
+                <span>${financial.deliveryCost.toLocaleString("es-AR")}</span>
               </div>
             )}
 

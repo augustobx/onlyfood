@@ -562,14 +562,15 @@ export default function CheckoutPage() {
 
   const subtotal = getTotal();
   const afterQuantityDiscount = Math.max(0, subtotal - (quantityDiscount?.amount || 0));
-  const discountMultiplier = 1 - (config?.globalDiscount || 0) / 100;
-  let discountedSubtotal = afterQuantityDiscount * discountMultiplier;
 
   // Las reglas por medio de pago deben coincidir con el servidor.
+  const globalDiscountPercent = Math.min(100, Math.max(0, config?.globalDiscount || 0));
   const selectedTierBenefits = loggedClient?.tier?.paymentBenefits?.[formData.paymentMethod];
   const tierDiscountPercent = selectedTierBenefits?.discountPercent ?? loggedClient?.tier?.discountPercent ?? 0;
-  const tierDiscountAmount = tierDiscountPercent > 0 ? (afterQuantityDiscount * (tierDiscountPercent / 100)) : 0;
-  discountedSubtotal = Math.max(0, discountedSubtotal - tierDiscountAmount);
+  const totalBaseDiscountPercent = Math.min(100, globalDiscountPercent + tierDiscountPercent);
+  let discountedSubtotal = afterQuantityDiscount * (1 - totalBaseDiscountPercent / 100);
+  const globalDiscountAmount = afterQuantityDiscount * (globalDiscountPercent / 100);
+  const tierDiscountAmount = Math.max(0, afterQuantityDiscount - discountedSubtotal - globalDiscountAmount);
 
   let prizeDiscount = 0;
   if (dailyPrize) {
@@ -597,9 +598,14 @@ export default function CheckoutPage() {
       couponDiscount = Math.min(discountedSubtotal, pricedCoupon.reward.value || 0);
     } else if (pricedCoupon.reward.type === "PRODUCT" || pricedCoupon.reward.type === "COMBO") {
       const targetProdId = pricedCoupon.reward.productId || pricedCoupon.reward.product?.id;
-      const matchingItem = items.find((i) => (i.product?.id === targetProdId || (i as any).productId === targetProdId) && !i.isReward);
-      if (matchingItem) {
-        productCouponBonus = matchingItem.unitPrice;
+      const alreadyHasFreeRewardItem = items.some(
+        (i) => i.isReward && (i.rewardRedemptionId === pricedCoupon.id || i.product?.id === targetProdId),
+      );
+      if (!alreadyHasFreeRewardItem) {
+        const matchingItem = items.find((i) => (i.product?.id === targetProdId || (i as any).productId === targetProdId) && !i.isReward);
+        if (matchingItem) {
+          productCouponBonus = matchingItem.unitPrice;
+        }
       }
     }
     discountedSubtotal = Math.max(0, discountedSubtotal - couponDiscount - productCouponBonus);
@@ -1466,10 +1472,10 @@ export default function CheckoutPage() {
                   ))}
                 </div>
               )}
-              {config?.globalDiscount > 0 && (
+              {globalDiscountPercent > 0 && (
                 <div className="flex justify-between text-green-600 font-bold text-[11px]">
-                  <span>Descuento ({config.globalDiscount}%)</span>
-                  <span>-${(afterQuantityDiscount * (config.globalDiscount / 100)).toLocaleString("es-AR")}</span>
+                  <span>Descuento ({globalDiscountPercent}%)</span>
+                  <span>-${globalDiscountAmount.toLocaleString("es-AR")}</span>
                 </div>
               )}
               {tierDiscountPercent > 0 && (

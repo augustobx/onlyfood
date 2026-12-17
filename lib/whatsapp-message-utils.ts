@@ -1,3 +1,5 @@
+import { getOrderFinancialBreakdown } from "@/lib/order-pricing-breakdown";
+
 export type WhatsAppNotificationEvent =
   | "ORDER_CONFIRMED"
   | "ORDER_PREPARING"
@@ -9,11 +11,19 @@ type MessageOrderItem = {
   subtotal: number;
   notes?: string | null;
   isHalfAndHalf?: boolean;
-  product: { name: string };
+  product: { name: string; basePrice?: number };
   secondHalfProduct?: { name: string } | null;
   addedExtras?: Array<{ extra: { name: string } }>;
   removedIngredients?: Array<{ ingredient: { name: string } }>;
   comboItems?: Array<{ quantity: number; product: { name: string } }>;
+};
+
+type MessageOrderPricingContext = {
+  total?: number | null;
+  needsDelivery?: boolean;
+  quantityDiscountAmount?: number | null;
+  discountDetails?: any;
+  deliveryCost?: number | null;
 };
 
 export function normalizeWhatsAppRecipient(phone: string, defaultCountryCode = "549"): string | null {
@@ -34,9 +44,26 @@ export function normalizeWhatsAppRecipient(phone: string, defaultCountryCode = "
   return digits.length >= 10 && digits.length <= 15 ? digits : null;
 }
 
-export function formatOrderDetailForWhatsApp(items: MessageOrderItem[], maxLength = 1500): string {
-  const lines = items.flatMap((item) => {
-    const result = [`• ${item.quantity}x ${item.product.name} — $${item.subtotal.toLocaleString("es-AR")}`];
+export function formatOrderDetailForWhatsApp(
+  items: MessageOrderItem[],
+  maxLength = 1500,
+  pricingContext?: MessageOrderPricingContext,
+): string {
+  const breakdown = pricingContext
+    ? getOrderFinancialBreakdown({ ...pricingContext, items }, pricingContext.deliveryCost)
+    : null;
+
+  const lines = items.flatMap((item, idx) => {
+    const itemPromo = breakdown?.itemPromos[idx];
+    const hasPromo = Boolean(itemPromo && itemPromo.promoAmount > 0);
+    const priceDisplay = hasPromo
+      ? `$${itemPromo!.netSubtotal.toLocaleString("es-AR")} (antes $${itemPromo!.grossSubtotal.toLocaleString("es-AR")})`
+      : `$${item.subtotal.toLocaleString("es-AR")}`;
+    const result = [`• ${item.quantity}x ${item.product.name} — ${priceDisplay}`];
+    if (hasPromo) {
+      const ruleTag = itemPromo!.ruleNames.length ? itemPromo!.ruleNames.join(" + ") : "Promo";
+      result.push(`  Promo (${ruleTag}): -$${itemPromo!.promoAmount.toLocaleString("es-AR")}`);
+    }
     if (item.isHalfAndHalf && item.secondHalfProduct) result.push(`  Mitad y mitad con ${item.secondHalfProduct.name}`);
     if (item.comboItems?.length) result.push(`  Incluye: ${item.comboItems.map((part: any) => `${part.pieces && part.pieces > 0 ? `${part.pieces} piezas` : `${part.quantity}x`} ${part.product.name}`).join(", ")}`);
     if (item.addedExtras?.length) result.push(`  Extras: ${item.addedExtras.map((extra) => extra.extra.name).join(", ")}`);
@@ -44,6 +71,21 @@ export function formatOrderDetailForWhatsApp(items: MessageOrderItem[], maxLengt
     if (item.notes?.trim()) result.push(`  Nota: ${item.notes.trim()}`);
     return result;
   });
+
+  if (breakdown) {
+    if (breakdown.promoSavings > 0) {
+      for (const rule of breakdown.promoRules) {
+        lines.push(`🔥 ${rule.name}: -$${rule.amount.toLocaleString("es-AR")}`);
+      }
+    }
+    if (breakdown.otherSavings > 0) {
+      lines.push(`🎁 Otros descuentos / cupones: -$${breakdown.otherSavings.toLocaleString("es-AR")}`);
+    }
+    if (breakdown.deliveryCost > 0) {
+      lines.push(`🛵 Envío: $${breakdown.deliveryCost.toLocaleString("es-AR")}`);
+    }
+  }
+
   const detail = lines.join("\n") || "Pedido sin productos detallados";
   return detail.length <= maxLength ? detail : `${detail.slice(0, maxLength - 1)}…`;
 }

@@ -16,26 +16,27 @@ type PreviewableCartItem = {
 export function useQuantityDiscountPreview(items: PreviewableCartItem[]) {
   const [discount, setDiscount] = useState<AppliedQuantityDiscount | null>(null);
 
-  const payload = useMemo(
-    () =>
-      items
-        .filter((item) => !item.isReward && item.unitPrice > 0 && item.quantity > 0)
-        .map((item) => {
-          const base =
-            item.isHalfAndHalf && item.secondHalfProduct && item.product?.basePrice !== undefined && item.secondHalfProduct?.basePrice !== undefined
-              ? item.product.basePrice / 2 + item.secondHalfProduct.basePrice / 2
-              : item.product?.basePrice;
-          return {
-            productId: item.product.id,
-            quantity: item.quantity,
-            unitPrice: item.unitPrice,
-            ...(base !== undefined ? { basePrice: base } : {}),
-          };
-        }),
-    [items],
-  );
+  const { payload, originalIndices } = useMemo(() => {
+    const nextPayload: Array<{ productId: string; quantity: number; unitPrice: number; basePrice?: number }> = [];
+    const indices: number[] = [];
+    items.forEach((item, originalIndex) => {
+      if (item.isReward || item.unitPrice <= 0 || item.quantity <= 0) return;
+      const base =
+        item.isHalfAndHalf && item.secondHalfProduct && item.product?.basePrice !== undefined && item.secondHalfProduct?.basePrice !== undefined
+          ? item.product.basePrice / 2 + item.secondHalfProduct.basePrice / 2
+          : item.product?.basePrice;
+      nextPayload.push({
+        productId: item.product.id,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        ...(base !== undefined ? { basePrice: base } : {}),
+      });
+      indices.push(originalIndex);
+    });
+    return { payload: nextPayload, originalIndices: indices };
+  }, [items]);
 
-  const payloadKey = useMemo(() => JSON.stringify(payload), [payload]);
+  const payloadKey = useMemo(() => JSON.stringify({ payload, originalIndices }), [payload, originalIndices]);
 
   useEffect(() => {
     let active = true;
@@ -46,7 +47,18 @@ export function useQuantityDiscountPreview(items: PreviewableCartItem[]) {
     startTransition(() => {
       previewQuantityDiscountAction(payload)
         .then((result) => {
-          if (active) setDiscount(result);
+          if (!active) return;
+          if (!result || !result.itemAllocations?.length) {
+            setDiscount(result);
+            return;
+          }
+          setDiscount({
+            ...result,
+            itemAllocations: result.itemAllocations.map((alloc) => ({
+              ...alloc,
+              itemIndex: originalIndices[alloc.itemIndex] ?? alloc.itemIndex,
+            })),
+          });
         })
         .catch(() => {
           if (active) setDiscount(null);

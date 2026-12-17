@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import { useAdminRole } from "@/components/admin/AdminRoleContext";
 import { orderStatusLabel } from "@/lib/order-status-guidance";
+import { getOrderFinancialBreakdown } from "@/lib/order-pricing-breakdown";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,7 @@ interface OrderDetailModalProps {
   isOpen: boolean;
   onClose: () => void;
   messengers: any[];
+  deliveryCost?: number | null;
   onStatusChange?: (orderId: string, status: string) => Promise<void> | void;
   onMessengerChange?: (orderId: string, messengerId: string) => Promise<void> | void;
   onPrint?: (orderId: string) => Promise<void> | void;
@@ -47,6 +49,7 @@ export function OrderDetailModal({
   isOpen,
   onClose,
   messengers,
+  deliveryCost,
   onStatusChange,
   onMessengerChange,
   onPrint,
@@ -75,6 +78,7 @@ export function OrderDetailModal({
   const nextStatus = order.status === "NEW" ? "IN_PROCESS" : order.status === "IN_PROCESS" ? (isDelivery ? "PENDING_DELIVERY" : "FINISHED") : order.status === "PENDING_DELIVERY" || (isDelivery && order.status === "FINISHED") ? "OUT_FOR_DELIVERY" : "DELIVERED";
   const nextLabel = nextStatus === "IN_PROCESS" ? "Comenzar preparación" : nextStatus === "PENDING_DELIVERY" ? "Listo para reparto" : nextStatus === "FINISHED" ? "Listo para retirar" : nextStatus === "OUT_FOR_DELIVERY" ? "Marcar en camino" : "Marcar entregado";
   const isPaid = order.paymentStatus === "PAID" || order.paymentMethod === "ADMIN";
+  const financial = getOrderFinancialBreakdown(order, deliveryCost);
 
   const handleStatus = async (status: string) => {
     if (!onStatusChange) return;
@@ -336,7 +340,9 @@ export function OrderDetailModal({
 
                 <div className="space-y-3">
                   {order.items?.map((item: any, idx: number) => {
-                    const subtotalItem = item.subtotal || (item.unitPrice ? item.unitPrice * item.quantity : 0);
+                    const itemPromo = financial.itemPromos[idx];
+                    const subtotalItem = itemPromo ? itemPromo.grossSubtotal : (item.subtotal || (item.unitPrice ? item.unitPrice * item.quantity : 0));
+                    const hasPromo = Boolean(itemPromo && itemPromo.promoAmount > 0);
                     return (
                       <div
                         key={item.id || idx}
@@ -354,6 +360,11 @@ export function OrderDetailModal({
                                   ? `½ ${item.product?.name || "Mitad 1"} / ½ ${item.secondHalfProduct?.name || "Mitad 2"}`
                                   : item.product?.name || "Producto"}
                               </h4>
+                              {hasPromo && (
+                                <span className="mt-1 inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-black text-emerald-700">
+                                  🔥 {itemPromo.ruleNames.length ? itemPromo.ruleNames.join(" + ") : "Promo"} (-${itemPromo.promoAmount.toLocaleString("es-AR")})
+                                </span>
+                              )}
                               {item.product?.description && (
                                 <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
                                   {item.product.description}
@@ -362,7 +373,20 @@ export function OrderDetailModal({
                             </div>
                           </div>
                           <div className="font-black text-sm text-slate-900 text-right shrink-0">
-                            ${subtotalItem.toLocaleString("es-AR")}
+                            {hasPromo ? (
+                              <div className="flex flex-col items-end">
+                                <span className="text-[11px] font-semibold text-slate-400 line-through">
+                                  ${subtotalItem.toLocaleString("es-AR")}
+                                </span>
+                                <span className="text-emerald-700">
+                                  ${itemPromo.netSubtotal.toLocaleString("es-AR")}
+                                </span>
+                              </div>
+                            ) : subtotalItem === 0 ? (
+                              <span className="text-emerald-700">BONIFICADO</span>
+                            ) : (
+                              `$${subtotalItem.toLocaleString("es-AR")}`
+                            )}
                           </div>
                         </div>
 
@@ -570,21 +594,32 @@ export function OrderDetailModal({
                   <div className="flex justify-between text-slate-600">
                     <span>Subtotal Productos:</span>
                     <span className="font-bold text-slate-900">
-                      ${(order.items?.reduce((s: number, i: any) => s + (i.subtotal || (i.unitPrice ? i.unitPrice * i.quantity : 0)), 0) || 0).toLocaleString("es-AR")}
+                      ${financial.itemsSubtotal.toLocaleString("es-AR")}
                     </span>
                   </div>
 
-                  {order.quantityDiscountAmount > 0 && (
-                    <div className="flex justify-between rounded-xl border border-emerald-200 bg-emerald-50 p-2 font-bold text-emerald-700">
-                      <span>Promos y ofertas:</span>
-                      <span>-${order.quantityDiscountAmount.toLocaleString("es-AR")}</span>
+                  {financial.promoRules.map((rule) => (
+                    <div key={rule.ruleId} className="flex justify-between rounded-xl border border-emerald-200 bg-emerald-50 p-2 font-bold text-emerald-700">
+                      <span>🔥 {rule.name}:</span>
+                      <span>-${rule.amount.toLocaleString("es-AR")}</span>
+                    </div>
+                  ))}
+
+                  {financial.otherSavings > 0 && (
+                    <div className="flex justify-between rounded-xl border border-purple-200 bg-purple-50 p-2 font-bold text-purple-800">
+                      <span>🎁 Otros descuentos / cupones:</span>
+                      <span>-${financial.otherSavings.toLocaleString("es-AR")}</span>
                     </div>
                   )}
 
                   {isDelivery && (
                     <div className="flex justify-between text-slate-600">
                       <span>Costo de Envío:</span>
-                      <span className="font-bold text-slate-900">Incluido en total</span>
+                      <span className="font-bold text-slate-900">
+                        {financial.deliveryCost > 0
+                          ? `$${financial.deliveryCost.toLocaleString("es-AR")}`
+                          : "Sin cargo / incluido"}
+                      </span>
                     </div>
                   )}
 

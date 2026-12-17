@@ -9,6 +9,7 @@ import { countOrderPatties, formatPattyCount } from "@/lib/patty-count";
 import { countOrderBuns } from "@/lib/bun-count";
 import { burgerAssemblyLines } from "@/lib/burger-ticket";
 import { assemblyWarnings, burgerPrintName, thermalPrinterText } from "@/lib/thermal-ticket-format";
+import { formatOrderPaymentLabel, getOrderFinancialBreakdown } from "@/lib/order-pricing-breakdown";
 
 export type PrintKind = "KITCHEN" | "COUNTER" | "ASSEMBLY";
 
@@ -142,7 +143,8 @@ function receiptRow(label: string, value: string, columns: number) {
   return `${cleanLabel}${" ".repeat(columns - cleanLabel.length - cleanValue.length)}${cleanValue}`;
 }
 
-function counterBlocks(order: PrintableOrder, columns: number): TextBlock[] {
+export function buildCounterTicketBlocks(order: PrintableOrder, columns: number, fallbackDeliveryCost?: number | null): TextBlock[] {
+  const breakdown = getOrderFinancialBreakdown(order, fallbackDeliveryCost);
   const blocks: TextBlock[] = [
     { text: `PEDIDO #${orderCode(order)}`, size: 14, bold: true, align: "center", after: 1 },
     { text: new Date(order.createdAt).toLocaleString("es-AR"), align: "center" },
@@ -155,16 +157,35 @@ function counterBlocks(order: PrintableOrder, columns: number): TextBlock[] {
     { type: "separator", before: 1 },
     { text: "DETALLE", bold: true, align: "center" },
   ];
-  for (const item of order.items) {
-    blocks.push({ text: receiptRow(`${item.quantity}x ${item.product.name}`, money(item.subtotal), columns), bold: true, before: 1, verbatim: true });
+  order.items.forEach((item, idx) => {
+    const itemPromo = breakdown.itemPromos[idx];
+    const lineAmount = itemPromo && itemPromo.promoAmount > 0 ? itemPromo.netSubtotal : item.subtotal;
+    blocks.push({ text: receiptRow(`${item.quantity}x ${item.product.name}`, money(lineAmount), columns), bold: true, before: 1, verbatim: true });
+    if (itemPromo && itemPromo.promoAmount > 0) {
+      const ruleTag = itemPromo.ruleNames.length ? itemPromo.ruleNames.join(" + ") : "Promo";
+      blocks.push({ text: receiptRow(`  (${ruleTag}, antes ${money(itemPromo.grossSubtotal)})`, `-${money(itemPromo.promoAmount)}`, columns), verbatim: true });
+    }
     if (item.addedExtras.length) blocks.push({ text: `  + ${item.addedExtras.map((extra) => extra.extra.name).join(", ")}` });
     if (item.removedIngredients.length) blocks.push({ text: `  Sin: ${item.removedIngredients.map((entry) => entry.ingredient.name).join(", ")}` });
     if (item.notes) blocks.push({ text: `  Nota: ${item.notes}` });
+  });
+  blocks.push({ type: "separator", before: 1 });
+  if (breakdown.promoSavings > 0 || breakdown.otherSavings > 0 || (order.needsDelivery && breakdown.deliveryCost > 0)) {
+    blocks.push({ text: receiptRow("Subtotal productos", money(breakdown.itemsSubtotal), columns), verbatim: true });
+    for (const rule of breakdown.promoRules) {
+      blocks.push({ text: receiptRow(`Promo: ${rule.name}`, `-${money(rule.amount)}`, columns), bold: true, verbatim: true });
+    }
+    if (breakdown.otherSavings > 0) {
+      blocks.push({ text: receiptRow("Otros desc. / cupones", `-${money(breakdown.otherSavings)}`, columns), bold: true, verbatim: true });
+    }
+    if (order.needsDelivery && breakdown.deliveryCost > 0) {
+      blocks.push({ text: receiptRow("Envio", money(breakdown.deliveryCost), columns), verbatim: true });
+    }
+    blocks.push({ type: "separator" });
   }
   blocks.push(
-    { type: "separator", before: 1 },
     { text: receiptRow("TOTAL", money(order.total), Math.floor(columns / 2)), size: 14, bold: true, verbatim: true, after: 1 },
-    { text: order.paymentMethod === "CASH" ? "PAGO: EFECTIVO AL RETIRAR/RECIBIR" : order.paymentMethod === "ADMIN" ? "PAGO: ACREDITADO EN MOSTRADOR" : "PAGO: MERCADO PAGO ACREDITADO", bold: true, align: "center" },
+    { text: formatOrderPaymentLabel(order, "THERMAL"), bold: true, align: "center" },
     { type: "separator", before: 1 },
     { text: "GRACIAS POR ELEGIRNOS!", bold: true, align: "center", before: 1 },
   );
@@ -240,9 +261,9 @@ async function rasterLogo(logoUrl: string | null, rollSize: string | null) {
   ]);
 }
 
-async function createTicketRaw(order: PrintableOrder, kind: PrintKind, rollSize: string | null, logoUrl: string | null, pattyOptions: KitchenPattyOptions = {}) {
+async function createTicketRaw(order: PrintableOrder, kind: PrintKind, rollSize: string | null, logoUrl: string | null, pattyOptions: KitchenPattyOptions = {}, fallbackDeliveryCost?: number | null) {
   const normalColumns = rollSize === "58mm" ? 32 : 42;
-  const blocks = kind === "KITCHEN" ? kitchenBlocks(order, pattyOptions) : kind === "ASSEMBLY" ? assemblyBlocks(order, pattyOptions) : counterBlocks(order, normalColumns);
+  const blocks = kind === "KITCHEN" ? kitchenBlocks(order, pattyOptions) : kind === "ASSEMBLY" ? assemblyBlocks(order, pattyOptions) : buildCounterTicketBlocks(order, normalColumns, fallbackDeliveryCost);
   const chunks: Buffer[] = [
     Buffer.from([ESC, 0x40]), // Inicializar impresora.
     Buffer.from([ESC, 0x32]), // Interlineado normal.
@@ -400,7 +421,7 @@ export async function dispatchOrderPrint(orderId: string, options: { force?: boo
         const rawTicket = await createTicketRaw(order, target.kind, target.rollSize, config.logoUrl, {
           enabled: config.kitchenPattyCountEnabled || config.assemblyPrintEnabled,
           keywords: config.kitchenPattyKeywords,
-        });
+        }, config.deliveryCost);
         const idempotencyKey = options.force ? `onlyfood-agent-${orderId}-${target.kind}-manual-${attempt}` : `onlyfood-agent-${orderId}-${target.kind}-auto`;
         const queued = await enqueuePrintAgentJob({ tenantId, orderId, destination: target.kind === "ASSEMBLY" ? "KITCHEN" : target.kind, title: `${config.appName} #${orderCode(order)} ${target.kind}`, payload: rawTicket, widthMm: target.rollSize === "58mm" ? 58 : 80, idempotencyKey });
         jobs.push({ kind: target.kind, success: true, jobId: queued.id });
@@ -459,7 +480,7 @@ export async function dispatchOrderPrint(orderId: string, options: { force?: boo
       const rawTicket = await createTicketRaw(order, target.kind, target.rollSize, config.logoUrl, {
         enabled: config.kitchenPattyCountEnabled || config.assemblyPrintEnabled,
         keywords: config.kitchenPattyKeywords,
-      });
+      }, config.deliveryCost);
       const key = options.force ? `onlyfood-raw-${orderId}-${target.kind}-manual-${attempt}` : `onlyfood-raw-${orderId}-${target.kind}-auto`;
       const jobId = await submitPrintNodeJob(target.printerId, `${config.appName} #${orderCode(order)} ${target.kind}`, rawTicket, key, customApiKey);
       await prisma.printDispatch.update({

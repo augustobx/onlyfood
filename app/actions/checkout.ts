@@ -41,6 +41,7 @@ const cartItemSchema = z.object({
   addedExtras: z.array(z.object({ id: idField.optional(), extraId: idField.optional() }).passthrough()).max(30).default([]),
   secondHalfProduct: z.object({ id: idField }).optional().nullable(),
   comboRemovedIngredients: z.record(z.string(), z.array(idField).max(30)).optional(),
+  isReward: z.boolean().optional(),
 });
 
 const orderSchema = z.object({
@@ -84,6 +85,7 @@ type PreparedItem = {
   comboItems: { productId: string; quantity: number; pieces?: number | null; removedIngredientIds: string[] }[];
   stockRequirements: InventoryRequirement[];
   missingRecipe?: boolean;
+  clientMarkedReward?: boolean;
   points: number;
   targetDateStr: string;
   targetScheduledDate: Date;
@@ -446,6 +448,7 @@ async function createOrderInternal(input: unknown, adminDirectPaid: boolean) {
           comboItems,
           stockRequirements,
           missingRecipe: product.isCombo ? !product.comboItemsConfig.length || product.comboItemsConfig.some(c => !c.product.ingredients.length) : !product.ingredients.length || Boolean(secondHalf && !secondHalf.ingredients.length),
+          clientMarkedReward: Boolean(item.isReward),
           points: itemPoints,
           targetDateStr,
           targetScheduledDate,
@@ -524,9 +527,10 @@ async function createOrderInternal(input: unknown, adminDirectPaid: boolean) {
           if (alreadyFreeItem) {
             alreadyFreeItem.notes = alreadyFreeItem.notes || "🎁 Beneficio aplicado";
           } else {
-            const paidItem = prepared.find(
+            const matchingPaid = prepared.filter(
               (item) => (item.productId === prize.productId || (prize.product && item.productId === prize.product.id)) && item.unitPrice > 0
             );
+            const paidItem = matchingPaid.find((item) => item.clientMarkedReward) || matchingPaid[0];
             if (paidItem) {
               if (paidItem.quantity <= qty) {
                 paidItem.unitPrice = 0;
@@ -793,6 +797,8 @@ async function createOrderInternal(input: unknown, adminDirectPaid: boolean) {
       const createdOrders = [];
       const numGroups = dateGroups.length;
       const deliveryPerGroup = data.needsDelivery ? Math.max(0, config.deliveryCost) : 0;
+      const globalIndexByItem = new Map(prepared.map((item, idx) => [item, idx]));
+      const allocByGlobalIndex = new Map((quantityDiscount?.itemAllocations || []).map((alloc) => [alloc.itemIndex, alloc]));
 
       const initialPaymentStatus = adminDirectPaid
         ? (data.paymentStatus === "PENDING" ? "PENDING" : "PAID")
@@ -809,13 +815,51 @@ async function createOrderInternal(input: unknown, adminDirectPaid: boolean) {
           : 0;
         groupSubtotal = roundMoney(groupSubtotal - groupQuantityDiscount);
         remainingQuantityDiscount = roundMoney(Math.max(0, remainingQuantityDiscount - groupQuantityDiscount));
+        const groupAfterQty = groupSubtotal;
         groupSubtotal = roundMoney(groupSubtotal * (1 - (globalDiscount + tierDiscountPercent) / 100));
+        const groupGlobalTierDiscount = roundMoney(Math.max(0, groupAfterQty - groupSubtotal));
+        const groupAfterGlobalAndTier = groupSubtotal;
         groupSubtotal = roundMoney(groupSubtotal * (1 - benefitPercent / 100));
+        const groupBenefitPercentDiscount = roundMoney(Math.max(0, groupAfterGlobalAndTier - groupSubtotal));
         const groupAmountDiscount = i === numGroups - 1
           ? Math.min(groupSubtotal, remainingBenefitAmount)
           : Math.min(groupSubtotal, roundMoney(benefitAmount * (groupSubtotal / Math.max(discountedSubtotal, 0.01))));
         groupSubtotal = roundMoney(groupSubtotal - groupAmountDiscount);
         remainingBenefitAmount = roundMoney(Math.max(0, remainingBenefitAmount - groupAmountDiscount));
+        const extraDiscountAmount = roundMoney(groupGlobalTierDiscount + groupBenefitPercentDiscount + groupAmountDiscount);
+
+        const groupRawItemAllocs = group.items.map((item, localIdx) => {
+          const gIdx = globalIndexByItem.get(item);
+          const alloc = gIdx !== undefined ? allocByGlobalIndex.get(gIdx) : undefined;
+          return alloc ? { localIdx, productId: item.productId, units: alloc.units, amount: alloc.amount, ruleNames: alloc.ruleNames } : null;
+        }).filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+        const groupRawAllocSum = roundMoney(groupRawItemAllocs.reduce((sum, a) => sum + a.amount, 0));
+        const groupItemAllocations =
+          groupQuantityDiscount > 0 && groupRawItemAllocs.length > 0
+            ? groupRawItemAllocs.map((entry, idx) => {
+                if (numGroups === 1 || Math.abs(groupRawAllocSum - groupQuantityDiscount) <= 0.5 || groupRawAllocSum <= 0) {
+                  return {
+                    itemIndex: entry.localIdx,
+                    productId: entry.productId,
+                    units: entry.units,
+                    amount: entry.amount,
+                    ruleNames: entry.ruleNames,
+                  };
+                }
+                const distributedSoFar = groupRawItemAllocs
+                  .slice(0, idx)
+                  .reduce((s, a) => s + roundMoney(groupQuantityDiscount * (a.amount / groupRawAllocSum)), 0);
+                return {
+                  itemIndex: entry.localIdx,
+                  productId: entry.productId,
+                  units: entry.units,
+                  amount: idx === groupRawItemAllocs.length - 1
+                    ? roundMoney(Math.max(0, groupQuantityDiscount - distributedSoFar))
+                    : roundMoney(groupQuantityDiscount * (entry.amount / groupRawAllocSum)),
+                  ruleNames: entry.ruleNames,
+                };
+              })
+            : undefined;
 
         const baseEarnedPoints = loyaltyEnabled ? group.items.reduce((sum, item) => sum + item.points, 0) : 0;
         const groupEarnedPoints = Math.round(baseEarnedPoints * tierMultiplier);
@@ -851,11 +895,14 @@ async function createOrderInternal(input: unknown, adminDirectPaid: boolean) {
             } : undefined,
             total: groupTotal,
             quantityDiscountAmount: groupQuantityDiscount,
-            discountDetails: (quantityDiscount || consumedRouletteWinId || consumedRedemptionId) ? {
+            discountDetails: (quantityDiscount || consumedRouletteWinId || consumedRedemptionId || extraDiscountAmount > 0 || data.needsDelivery) ? {
               ...(quantityDiscount ? {
                 ...quantityDiscount,
                 allocatedAmount: groupQuantityDiscount,
+                ...(groupItemAllocations?.length ? { itemAllocations: groupItemAllocations } : {}),
               } : {}),
+              ...(extraDiscountAmount > 0 ? { extraDiscountAmount } : {}),
+              ...(data.needsDelivery ? { deliveryCost: deliveryPerGroup } : {}),
               ...(consumedRouletteWinId ? { rouletteWinId: consumedRouletteWinId } : {}),
               ...(consumedRedemptionId ? { redemptionId: consumedRedemptionId } : {}),
             } : undefined,

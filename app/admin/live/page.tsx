@@ -53,6 +53,7 @@ import { toast } from "sonner";
 import { updateOrderStatus, assignMessenger, dispatchMessengerRoadmap, reconcilePendingMercadoPagoOrders, approveTransferPayment } from "@/app/actions/admin-orders";
 import { isPendingTransfer } from "@/lib/transfer-payment";
 import { canDispatchPaidOrder } from "@/lib/order-integrity-policy";
+import { getOrderFinancialBreakdown } from "@/lib/order-pricing-breakdown";
 import { setStoreOpen, updateSlotAvailable, setModuleState } from "@/app/actions/admin-settings";
 import { printOrderNow } from "@/app/actions/admin-printing";
 import { AnimatePresence, motion } from "framer-motion";
@@ -466,6 +467,7 @@ export default function LiveDashboardPage() {
     const timeInfo = getTimeElapsed(order.createdAt);
     const isPaid = order.paymentStatus === "PAID" || order.paymentMethod === "ADMIN";
     const hasBowl = order.items?.some((it: any) => it.product?.availableDays && it.product.availableDays.trim() !== "");
+    const financial = getOrderFinancialBreakdown(order, operationConfig?.deliveryCost);
 
     return (
       <Card
@@ -537,8 +539,8 @@ export default function LiveDashboardPage() {
                   </span>
                 )
               ) : order.paymentMethod === "TRANSFER" ? (
-                <span className="text-[9px] font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">
-                  TRANSFERENCIA: APROBADA
+                <span className={`text-[9px] font-black px-1.5 py-0.5 rounded border ${isPaid ? "text-emerald-700 bg-emerald-50 border-emerald-200" : "text-amber-700 bg-amber-50 border-amber-300"}`}>
+                  {isPaid ? "TRANSFERENCIA: APROBADA" : "TRANSFERENCIA: PENDIENTE"}
                 </span>
               ) : order.paymentMethod === "ADMIN" ? (
                 <span className="text-[9px] font-black text-violet-700 bg-violet-50 border border-violet-200 px-1.5 py-0.2 rounded">
@@ -567,32 +569,59 @@ export default function LiveDashboardPage() {
 
           {/* Products List (Kitchen Items) */}
           <div className="space-y-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-100 text-xs">
-            {order.items?.map((item: any) => (
-              <div key={item.id} className="leading-tight space-y-0.5">
-                <div className="flex justify-between items-baseline">
-                  <span className="font-extrabold text-slate-900">
-                    <span className="text-orange-600 font-black mr-1">{item.quantity}x</span>
-                    {item.product?.name}
-                  </span>
-                  <span className="text-[10px] font-bold text-slate-500">${item.subtotal}</span>
+            {order.items?.map((item: any, idx: number) => {
+              const itemPromo = financial.itemPromos[idx];
+              const hasPromo = Boolean(itemPromo && itemPromo.promoAmount > 0);
+              return (
+                <div key={item.id || idx} className="leading-tight space-y-0.5">
+                  <div className="flex justify-between items-baseline gap-2">
+                    <span className="font-extrabold text-slate-900">
+                      <span className="text-orange-600 font-black mr-1">{item.quantity}x</span>
+                      {item.product?.name}
+                    </span>
+                    <span className="text-[10px] font-bold text-slate-500 whitespace-nowrap">
+                      {hasPromo ? (
+                        <>
+                          <span className="line-through opacity-60 mr-1">${itemPromo.grossSubtotal.toLocaleString("es-AR")}</span>
+                          <span className="text-emerald-700 font-black">${itemPromo.netSubtotal.toLocaleString("es-AR")}</span>
+                        </>
+                      ) : (
+                        `$${Number(item.subtotal || 0).toLocaleString("es-AR")}`
+                      )}
+                    </span>
+                  </div>
+                  {item.addedExtras?.length > 0 && (
+                    <div className="text-[10px] font-bold text-emerald-700">
+                      +{item.addedExtras.map((e: any) => e.extra?.name).join(", ")}
+                    </div>
+                  )}
+                  {item.removedIngredients?.length > 0 && (
+                    <div className="text-[10px] font-bold text-red-600">
+                      -Sin {item.removedIngredients.map((ing: any) => ing.ingredient?.name).join(", ")}
+                    </div>
+                  )}
+                  {item.notes && (
+                    <div className="text-[10px] font-medium italic text-slate-500 bg-white p-1 rounded border border-slate-200 mt-1">
+                      "{item.notes}"
+                    </div>
+                  )}
                 </div>
-                {item.addedExtras?.length > 0 && (
-                  <div className="text-[10px] font-bold text-emerald-700">
-                    +{item.addedExtras.map((e: any) => e.extra?.name).join(", ")}
-                  </div>
+              );
+            })}
+            {(financial.promoSavings > 0 || financial.otherSavings > 0) && (
+              <div className="pt-1.5 mt-1 border-t border-slate-200/80 flex flex-wrap gap-1.5">
+                {financial.promoSavings > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] font-black text-emerald-800">
+                    🔥 {financial.promoRules.length === 1 ? financial.promoRules[0].name : "Promos"}: -${financial.promoSavings.toLocaleString("es-AR")}
+                  </span>
                 )}
-                {item.removedIngredients?.length > 0 && (
-                  <div className="text-[10px] font-bold text-red-600">
-                    -Sin {item.removedIngredients.map((ing: any) => ing.ingredient?.name).join(", ")}
-                  </div>
-                )}
-                {item.notes && (
-                  <div className="text-[10px] font-medium italic text-slate-500 bg-white p-1 rounded border border-slate-200 mt-1">
-                    "{item.notes}"
-                  </div>
+                {financial.otherSavings > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-md bg-purple-100 px-1.5 py-0.5 text-[10px] font-black text-purple-800">
+                    🎁 Desc./Cupón: -${financial.otherSavings.toLocaleString("es-AR")}
+                  </span>
                 )}
               </div>
-            ))}
+            )}
           </div>
 
           {/* Stock Alert if missing */}
@@ -1194,6 +1223,7 @@ export default function LiveDashboardPage() {
         isOpen={Boolean(selectedOrderForModal)}
         onClose={() => setSelectedOrderForModal(null)}
         messengers={messengers}
+        deliveryCost={operationConfig?.deliveryCost}
         onStatusChange={handleStatusChange}
         onMessengerChange={handleMessengerChange}
         onPrint={handlePrintOrder}

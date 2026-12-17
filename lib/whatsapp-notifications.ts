@@ -15,7 +15,7 @@ const graphVersionPattern = /^v\d{1,2}\.\d$/;
 const orderInclude = {
   items: {
     include: {
-      product: { select: { name: true } },
+      product: { select: { name: true, basePrice: true } },
       secondHalfProduct: { select: { name: true } },
       addedExtras: { include: { extra: { select: { name: true } } } },
       removedIngredients: { include: { ingredient: { select: { name: true } } } },
@@ -38,7 +38,7 @@ function templateForEvent(config: any, event: WhatsAppNotificationEvent) {
   return config.whatsappReadyDeliveryTemplate;
 }
 
-function parametersForEvent(order: any, appName: string, event: WhatsAppNotificationEvent) {
+function parametersForEvent(order: any, appName: string, event: WhatsAppNotificationEvent, deliveryCost?: number | null) {
   const shortId = order.id.slice(-6).toUpperCase();
   if (event === "ORDER_CONFIRMED") {
     const delivery = order.needsDelivery
@@ -48,7 +48,13 @@ function parametersForEvent(order: any, appName: string, event: WhatsAppNotifica
       order.clientName,
       shortId,
       appName,
-      formatOrderDetailForWhatsApp(order.items),
+      formatOrderDetailForWhatsApp(order.items, 1500, {
+        total: order.total,
+        needsDelivery: order.needsDelivery,
+        quantityDiscountAmount: order.quantityDiscountAmount,
+        discountDetails: order.discountDetails,
+        deliveryCost,
+      }),
       `$${order.total.toLocaleString("es-AR")}`,
       delivery,
     ];
@@ -157,7 +163,7 @@ export async function dispatchWhatsAppNotification(notificationId: string, tenan
         notification.recipient,
         notification.templateName,
         config.whatsappTemplateLanguage,
-        parametersForEvent(notification.order, config.appName, notification.event as WhatsAppNotificationEvent),
+        parametersForEvent(notification.order, config.appName, notification.event as WhatsAppNotificationEvent, config.deliveryCost),
       )),
       signal: AbortSignal.timeout(10_000),
     });
