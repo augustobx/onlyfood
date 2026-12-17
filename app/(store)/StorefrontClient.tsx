@@ -183,18 +183,13 @@ function ExpandableProductCard({ product, categoryProducts = [], loyaltyEnabled 
         className="p-4 flex gap-4 cursor-pointer relative items-center"
         onClick={(e) => handleToggleExpand(e)}
       >
-        <div className="relative shrink-0 mt-1">
-          {isChristmas && (
-            <SantaHatBadge className="absolute -top-4 left-1/2 -translate-x-[53%] w-[84%] h-auto -rotate-12 z-20" />
+        <div className={`product-image w-24 h-24 relative flex-shrink-0 flex items-center justify-center overflow-hidden transition-[box-shadow] duration-300 ${isChristmas ? 'rounded-full christmas-globe-shell' : 'rounded-xl'} ${isExpanded ? (isChristmas ? 'shadow-md ring-2 ring-amber-400 ring-offset-2 ring-offset-[#0b261c]' : 'shadow-md ring-2 ring-orange-500 ring-offset-2') : ''} ${product.isCombo ? (isChristmas ? 'bg-red-950/60' : 'bg-purple-100') : (isChristmas ? 'bg-emerald-950/60' : 'bg-orange-100')}`}>
+          {product.imageUrl && product.showImage ? (
+            <Image src={product.imageUrl} alt={product.name} fill className="object-cover" sizes="96px" />
+          ) : (
+            <ShoppingBag className={`w-8 h-8 ${isChristmas ? 'text-amber-300/70' : product.isCombo ? 'text-purple-300' : 'text-orange-300'}`} />
           )}
-          <div className={`product-image w-24 h-24 relative flex-shrink-0 flex items-center justify-center overflow-hidden transition-[box-shadow] duration-300 ${isChristmas ? 'rounded-full christmas-globe-shell' : 'rounded-xl'} ${isExpanded ? (isChristmas ? 'shadow-md ring-2 ring-amber-400 ring-offset-2 ring-offset-[#0b261c]' : 'shadow-md ring-2 ring-orange-500 ring-offset-2') : ''} ${product.isCombo ? (isChristmas ? 'bg-red-950/60' : 'bg-purple-100') : (isChristmas ? 'bg-emerald-950/60' : 'bg-orange-100')}`}>
-            {product.imageUrl && product.showImage ? (
-              <Image src={product.imageUrl} alt={product.name} fill className="object-cover" sizes="96px" />
-            ) : (
-              <ShoppingBag className={`w-8 h-8 ${isChristmas ? 'text-amber-300/70' : product.isCombo ? 'text-purple-300' : 'text-orange-300'}`} />
-            )}
-            {product.onlyHalf && <span className="absolute bottom-0 w-full text-center bg-black/60 text-white text-[10px] font-bold py-0.5">MEDIAS</span>}
-          </div>
+          {product.onlyHalf && <span className="absolute bottom-0 w-full text-center bg-black/60 text-white text-[10px] font-bold py-0.5">MEDIAS</span>}
         </div>
         <div className="flex-1 flex flex-col justify-center">
           <div className="mb-1 flex flex-wrap items-center gap-1.5">

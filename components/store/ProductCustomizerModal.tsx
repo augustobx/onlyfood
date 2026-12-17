@@ -249,7 +249,7 @@ export function ProductCustomizerModal({
 
           {/* Gradiente */}
           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
-          {isChristmas && (
+          {isChristmas && theme !== "NEXO_NAVIDAD" && (
             <SantaHatBadge className="absolute bottom-3 right-3 w-10 h-10 rotate-12 z-20" />
           )}
 
